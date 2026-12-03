@@ -1,0 +1,86 @@
+package app.namaztakip.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "settings")
+
+data class AppSettings(
+    val cityId: String?,
+    val cityName: String?,
+    val districtId: String?,
+    val districtName: String?,
+    /** Vakit girişinde bildirim açık mı */
+    val notifyAt: Map<Vakit, Boolean>,
+    /** Vakitten kaç dakika önce hatırlatılsın (0 = kapalı) */
+    val minutesBefore: Map<Vakit, Int>,
+) {
+    val hasLocation get() = districtId != null
+    val placeLabel: String
+        get() = when {
+            districtName == null -> "Konum seçilmedi"
+            cityName == null || cityName.equals(districtName, ignoreCase = true) -> pretty(districtName)
+            else -> "${pretty(districtName)}, ${pretty(cityName)}"
+        }
+}
+
+/** "BALIKESİR" -> "Balıkesir" */
+fun pretty(s: String): String {
+    val tr = java.util.Locale.forLanguageTag("tr-TR")
+    return s.lowercase(tr).split(" ").joinToString(" ") { w ->
+        w.replaceFirstChar { it.titlecase(tr) }
+    }
+}
+
+class Settings(private val context: Context) {
+    private object K {
+        val cityId = stringPreferencesKey("city_id")
+        val cityName = stringPreferencesKey("city_name")
+        val districtId = stringPreferencesKey("district_id")
+        val districtName = stringPreferencesKey("district_name")
+        fun notify(v: Vakit) = booleanPreferencesKey("notify_${v.name}")
+        fun before(v: Vakit) = intPreferencesKey("before_${v.name}")
+    }
+
+    val flow: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
+
+    suspend fun current(): AppSettings = flow.first()
+
+    suspend fun setLocation(city: City, district: District) {
+        context.dataStore.edit {
+            it[K.cityId] = city.id
+            it[K.cityName] = city.name
+            it[K.districtId] = district.id
+            it[K.districtName] = district.name
+        }
+    }
+
+    suspend fun setNotifyAt(v: Vakit, enabled: Boolean) {
+        context.dataStore.edit { it[K.notify(v)] = enabled }
+    }
+
+    suspend fun setMinutesBefore(v: Vakit, minutes: Int) {
+        context.dataStore.edit { it[K.before(v)] = minutes }
+    }
+
+    private fun Preferences.toSettings() = AppSettings(
+        cityId = this[K.cityId],
+        cityName = this[K.cityName],
+        districtId = this[K.districtId],
+        districtName = this[K.districtName],
+        notifyAt = Vakit.entries.associateWith { this[K.notify(it)] ?: it.isPrayer },
+        minutesBefore = Vakit.entries.associateWith { this[K.before(it)] ?: if (it.isPrayer) 15 else 0 },
+    )
+
+    companion object {
+        val BEFORE_OPTIONS = listOf(0, 5, 10, 15, 20, 30, 45, 60)
+    }
+}

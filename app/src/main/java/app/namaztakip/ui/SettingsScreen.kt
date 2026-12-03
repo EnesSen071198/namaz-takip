@@ -1,0 +1,173 @@
+package app.namaztakip.ui
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.namaztakip.data.AppSettings
+import app.namaztakip.data.Settings
+import app.namaztakip.data.Vakit
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Ayarlar") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { Text("Bildirimler", style = MaterialTheme.typography.titleLarge) }
+            items(Vakit.entries) { v ->
+                VakitSettingCard(
+                    vakit = v,
+                    notifyAt = settings.notifyAt[v] == true,
+                    minutesBefore = settings.minutesBefore[v] ?: 0,
+                    onNotifyAt = { vm.setNotifyAt(v, it) },
+                    onMinutes = { vm.setMinutesBefore(v, it) },
+                )
+            }
+            item { PermissionSection() }
+            item {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Hakkında", fontWeight = FontWeight.SemiBold)
+                        Text("Vakitler Diyanet İşleri Başkanlığı verisidir; 30 gün önceden indirilir, internet yokken de çalışır.")
+                        Text("Reklam yok, hesap yok. Tüm kayıtlarınız yalnızca bu telefonda tutulur.")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VakitSettingCard(
+    vakit: Vakit,
+    notifyAt: Boolean,
+    minutesBefore: Int,
+    onNotifyAt: (Boolean) -> Unit,
+    onMinutes: (Int) -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(vakit.label, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (vakit == Vakit.GUNES) "Güneş doğunca bildir" else "Vakit girince bildir",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = notifyAt, onCheckedChange = onNotifyAt)
+            }
+            Text(
+                if (vakit == Vakit.GUNES) "Sabah namazının çıkmasına kala hatırlat" else "Vakitten önce hatırlat",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+            )
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Settings.BEFORE_OPTIONS.forEach { m ->
+                    FilterChip(
+                        selected = m == minutesBefore,
+                        onClick = { onMinutes(m) },
+                        label = { Text(if (m == 0) "Kapalı" else "$m dk") },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionSection() {
+    val context = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        tick++
+        onPauseOrDispose { }
+    }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+    @Suppress("UNUSED_VARIABLE") val t = tick
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Bildirimlerin gecikmemesi için", fontWeight = FontWeight.SemiBold)
+            PermissionRow("Bildirim izni", Permissions.notificationsGranted(context)) {
+                if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else context.startActivity(Permissions.notificationSettings(context))
+            }
+            PermissionRow("Tam zamanlı alarm (exact alarm)", Permissions.exactAlarmGranted(context)) {
+                context.startActivity(Permissions.exactAlarmSettings(context))
+            }
+            PermissionRow("Pil optimizasyonu kapalı", Permissions.batteryUnrestricted(context)) {
+                context.startActivity(Permissions.batterySettings())
+            }
+            Text(
+                "Xiaomi, Huawei, Oppo gibi telefonlarda ayrıca uygulama ayarlarından \"Otomatik başlatma\"yı açın " +
+                    "ve pil tasarrufunu \"Kısıtlama yok\" yapın.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedButton(onClick = { context.startActivity(Permissions.appDetails(context)) }) {
+                Text("Uygulama ayarlarını aç")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionRow(label: String, granted: Boolean, onFix: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text((if (granted) "✓ " else "✗ ") + label, modifier = Modifier.weight(1f))
+        if (!granted) OutlinedButton(onClick = onFix) { Text("Aç") }
+    }
+}

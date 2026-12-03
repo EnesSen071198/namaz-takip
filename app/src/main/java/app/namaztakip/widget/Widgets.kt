@@ -1,0 +1,114 @@
+package app.namaztakip.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
+import app.namaztakip.R
+import app.namaztakip.alarm.launchAsync
+import app.namaztakip.data.AppSettings
+import app.namaztakip.data.NextEvent
+import app.namaztakip.data.PrayerDay
+import app.namaztakip.data.Repository
+import app.namaztakip.data.Vakit
+import app.namaztakip.repo
+import app.namaztakip.ui.MainActivity
+
+class NextPrayerWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        launchAsync { WidgetUpdater.updateAll(context) }
+    }
+}
+
+class TimesWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        launchAsync { WidgetUpdater.updateAll(context) }
+    }
+}
+
+/**
+ * Widget'ları yeniden çizer. Geri sayım, sistemin Chronometer bileşeniyle yapılır:
+ * saniyede bir güncelleme gerekmez, pil harcamaz. Vakit girince alarm widget'ı yeniler.
+ */
+object WidgetUpdater {
+    private val timeIds = mapOf(
+        Vakit.IMSAK to (R.id.label_imsak to R.id.time_imsak),
+        Vakit.GUNES to (R.id.label_gunes to R.id.time_gunes),
+        Vakit.OGLE to (R.id.label_ogle to R.id.time_ogle),
+        Vakit.IKINDI to (R.id.label_ikindi to R.id.time_ikindi),
+        Vakit.AKSAM to (R.id.label_aksam to R.id.time_aksam),
+        Vakit.YATSI to (R.id.label_yatsi to R.id.time_yatsi),
+    )
+
+    suspend fun updateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val nextIds = manager.getAppWidgetIds(ComponentName(context, NextPrayerWidget::class.java))
+        val timesIds = manager.getAppWidgetIds(ComponentName(context, TimesWidget::class.java))
+        if (nextIds.isEmpty() && timesIds.isEmpty()) return
+
+        val repo = context.repo
+        val settings = repo.settings.current()
+        val days = repo.upcomingDays(2)
+        val next = Repository.nextEvent(days)
+
+        if (nextIds.isNotEmpty()) manager.updateAppWidget(nextIds, buildNext(context, next, settings))
+        if (timesIds.isNotEmpty()) {
+            manager.updateAppWidget(timesIds, buildTimes(context, next, next?.day ?: days.firstOrNull(), settings))
+        }
+    }
+
+    private fun openApp(context: Context) = PendingIntent.getActivity(
+        context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun RemoteViews.setCountdown(next: NextEvent) {
+        val remaining = next.time.toInstant().toEpochMilli() - System.currentTimeMillis()
+        setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + remaining, null, true)
+        setChronometerCountDown(R.id.countdown, true)
+        setViewVisibility(R.id.countdown, View.VISIBLE)
+    }
+
+    private fun buildNext(context: Context, next: NextEvent?, s: AppSettings): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_next)
+        views.setOnClickPendingIntent(R.id.root, openApp(context))
+        if (next == null) {
+            views.setTextViewText(R.id.title, "Namaz Takip")
+            views.setViewVisibility(R.id.countdown, View.GONE)
+            views.setTextViewText(R.id.subtitle, if (s.hasLocation) "Vakitleri yüklemek için açın" else "Konum seçin")
+        } else {
+            views.setTextViewText(R.id.title, "${next.vakit.label} vaktine")
+            views.setCountdown(next)
+            views.setTextViewText(R.id.subtitle, "${next.day.timeText(next.vakit)} · ${s.placeLabel}")
+        }
+        return views
+    }
+
+    private fun buildTimes(context: Context, next: NextEvent?, day: PrayerDay?, s: AppSettings): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_times)
+        views.setOnClickPendingIntent(R.id.root, openApp(context))
+        views.setTextViewText(R.id.place, s.placeLabel)
+        val normal = ContextCompat.getColor(context, R.color.widget_text)
+        val dim = ContextCompat.getColor(context, R.color.widget_dim)
+        val accent = ContextCompat.getColor(context, R.color.widget_accent)
+        for ((v, ids) in timeIds) {
+            val highlight = next?.vakit == v
+            views.setTextViewText(ids.second, day?.timeText(v) ?: "--:--")
+            views.setTextColor(ids.second, if (highlight) accent else normal)
+            views.setTextColor(ids.first, if (highlight) accent else dim)
+        }
+        if (next == null) {
+            views.setTextViewText(R.id.next_label, "")
+            views.setViewVisibility(R.id.countdown, View.GONE)
+        } else {
+            views.setTextViewText(R.id.next_label, next.vakit.label)
+            views.setCountdown(next)
+        }
+        return views
+    }
+}
