@@ -1,4 +1,6 @@
-# Namaz Takip (Android)
+# Salahly: Namaz Vakitleri ve Takip (Android)
+
+<img src="docs/logo.png" width="128" alt="Salahly logosu">
 
 Tamamen ücretsiz, reklamsız, hesap gerektirmeyen namaz vakti ve takip uygulaması.
 
@@ -13,7 +15,7 @@ Tamamen ücretsiz, reklamsız, hesap gerektirmeyen namaz vakti ve takip uygulama
 - **Kıldım takibi:** ana ekranda her vakit için işaret, günlük 5/5 özeti
 
 ## Kurulum (telefona)
-1. GitHub'da **Releases → latest** sayfasından `NamazTakip.apk` dosyasını telefona indirin.
+1. GitHub'da **Releases → latest** sayfasından `Salahly.apk` dosyasını telefona indirin.
 2. "Bilinmeyen kaynaklardan yükleme" izni verin ve kurun.
 3. İlk açılışta konum seçin, bildirim ve "tam zamanlı alarm" izinlerini verin.
 

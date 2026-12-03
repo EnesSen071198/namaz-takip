@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Namaz Takip</string>
+    <string name="app_name">Salahly</string>
     <string name="widget_next">Sıradaki vakit</string>
     <string name="widget_times">Günün vakitleri</string>
     <string name="widget_next_desc">Sıradaki namaza kalan süre</string>

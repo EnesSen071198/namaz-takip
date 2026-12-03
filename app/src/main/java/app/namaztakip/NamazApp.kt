@@ -37,6 +37,14 @@ class NamazApp : Application() {
             }
         )
         createAlarmChannel(nm)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PIN, "Sabit vakit bildirimi", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Bildirim panelinde sıradaki vakti gösterir"
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
+        )
     }
 
     private fun createAlarmChannel(nm: NotificationManager) {
@@ -72,6 +80,7 @@ class NamazApp : Application() {
         const val CHANNEL_VAKIT = "vakit"
         const val CHANNEL_BEFORE = "before"
         const val CHANNEL_ALARM = "alarm_v1"
+        const val CHANNEL_PIN = "pinned"
     }
 }
 

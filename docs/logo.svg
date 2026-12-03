@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17694C"/><stop offset="1" stop-color="#082E22"/></linearGradient>
+<clipPath id="c"><rect width="108" height="108" rx="26"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="108" height="108" fill="url(#g)"/>
+<circle cx="54" cy="54" r="31" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.6"/>
+<path d="M54.00,26.50 L54.00,31.00 M67.75,30.18 L66.65,32.09 M77.82,40.25 L75.91,41.35 M81.50,54.00 L77.00,54.00 M77.82,67.75 L75.91,66.65 M67.75,77.82 L66.65,75.91 M54.00,81.50 L54.00,77.00 M40.25,77.82 L41.35,75.91 M30.18,67.75 L32.09,66.65 M26.50,54.00 L31.00,54.00 M30.18,40.25 L32.09,41.35 M40.25,30.18 L41.35,32.09 " stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+<path d="M66.55,60.52 A16.5,16.5 0 1,1 51.31,38.50 A13.5,13.5 0 1,0 66.55,60.52 Z" fill="#F2C45A"/>
+<path d="M63.50,41.00 L64.77,45.73 L69.50,47.00 L64.77,48.27 L63.50,53.00 L62.23,48.27 L57.50,47.00 L62.23,45.73 Z" fill="#FFFFFF"/></g></svg>

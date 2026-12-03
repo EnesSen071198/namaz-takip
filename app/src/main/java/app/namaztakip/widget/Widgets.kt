@@ -53,7 +53,9 @@ object WidgetUpdater {
         Vakit.YATSI to CellIds(R.id.cell_yatsi, R.id.label_yatsi, R.id.time_yatsi, R.id.check_yatsi),
     )
 
+    /** Widget'ları ve sabit bildirimi birlikte tazeler (her alarm, açılış ve işaretlemede çağrılır). */
     suspend fun updateAll(context: Context) {
+        app.namaztakip.alarm.PinnedNotification.update(context)
         val manager = AppWidgetManager.getInstance(context)
         val nextIds = manager.getAppWidgetIds(ComponentName(context, NextPrayerWidget::class.java))
         val timesIds = manager.getAppWidgetIds(ComponentName(context, TimesWidget::class.java))
@@ -92,7 +94,7 @@ object WidgetUpdater {
         views.setOnClickPendingIntent(R.id.root, openApp(context))
         views.setTextViewText(R.id.count, "✓ ${Vakit.prayers.count { it in prayed }}/5")
         if (next == null) {
-            views.setTextViewText(R.id.title, "Namaz Takip")
+            views.setTextViewText(R.id.title, "Salahly")
             views.setViewVisibility(R.id.countdown, View.GONE)
             views.setTextViewText(R.id.subtitle, if (s.hasLocation) "Vakitleri yüklemek için açın" else "Konum seçin")
         } else {

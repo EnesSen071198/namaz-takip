@@ -78,6 +78,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         AlarmScheduler.scheduleAll(getApplication())
     }
 
+    fun setPinned(v: Boolean) = viewModelScope.launch {
+        repo.settings.setPinned(v)
+        AlarmScheduler.scheduleAll(getApplication())
+        WidgetUpdater.updateAll(getApplication())
+    }
+
+    fun setSilentFriday(v: Boolean) = viewModelScope.launch {
+        repo.settings.setSilentFriday(v)
+        if (!v && !repo.settings.current().silentAll) app.namaztakip.alarm.SilentMode.restore(getApplication())
+        AlarmScheduler.scheduleAll(getApplication())
+    }
+
+    fun setSilentAll(v: Boolean) = viewModelScope.launch {
+        repo.settings.setSilentAll(v)
+        if (!v && !repo.settings.current().silentFriday) app.namaztakip.alarm.SilentMode.restore(getApplication())
+        AlarmScheduler.scheduleAll(getApplication())
+    }
+
+    fun setSilentMinutes(v: Int) = viewModelScope.launch {
+        repo.settings.setSilentMinutes(v)
+        AlarmScheduler.scheduleAll(getApplication())
+    }
+
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
 

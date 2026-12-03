@@ -24,6 +24,14 @@ data class AppSettings(
     val minutesBefore: Map<Vakit, Int>,
     /** Çalar saat: -1 kapalı, 0 vaktinde, >0 vakitten X dk önce */
     val alarmMinutes: Map<Vakit, Int>,
+    /** Bildirim panelinde sıradaki vakti sabit göster */
+    val pinned: Boolean,
+    /** Cuma günü öğle vaktinde otomatik sessize al */
+    val silentFriday: Boolean,
+    /** Her namaz vaktinde otomatik sessize al */
+    val silentAll: Boolean,
+    /** Sessizde kalma süresi (dk) */
+    val silentMinutes: Int,
 ) {
     val hasLocation get() = districtId != null
     val placeLabel: String
@@ -51,6 +59,10 @@ class Settings(private val context: Context) {
         fun notify(v: Vakit) = booleanPreferencesKey("notify_${v.name}")
         fun before(v: Vakit) = intPreferencesKey("before_${v.name}")
         fun alarm(v: Vakit) = intPreferencesKey("alarm_${v.name}")
+        val pinned = booleanPreferencesKey("pinned")
+        val silentFriday = booleanPreferencesKey("silent_friday")
+        val silentAll = booleanPreferencesKey("silent_all")
+        val silentMinutes = intPreferencesKey("silent_minutes")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -78,6 +90,11 @@ class Settings(private val context: Context) {
         context.dataStore.edit { it[K.alarm(v)] = minutes }
     }
 
+    suspend fun setPinned(v: Boolean) = context.dataStore.edit { it[K.pinned] = v }
+    suspend fun setSilentFriday(v: Boolean) = context.dataStore.edit { it[K.silentFriday] = v }
+    suspend fun setSilentAll(v: Boolean) = context.dataStore.edit { it[K.silentAll] = v }
+    suspend fun setSilentMinutes(v: Int) = context.dataStore.edit { it[K.silentMinutes] = v }
+
     private fun Preferences.toSettings() = AppSettings(
         cityId = this[K.cityId],
         cityName = this[K.cityName],
@@ -86,10 +103,15 @@ class Settings(private val context: Context) {
         notifyAt = Vakit.entries.associateWith { this[K.notify(it)] ?: it.isPrayer },
         minutesBefore = Vakit.entries.associateWith { this[K.before(it)] ?: if (it.isPrayer) 15 else 0 },
         alarmMinutes = Vakit.entries.associateWith { this[K.alarm(it)] ?: -1 },
+        pinned = this[K.pinned] ?: true,
+        silentFriday = this[K.silentFriday] ?: false,
+        silentAll = this[K.silentAll] ?: false,
+        silentMinutes = this[K.silentMinutes] ?: 45,
     )
 
     companion object {
         val BEFORE_OPTIONS = listOf(0, 5, 10, 15, 20, 30, 45, 60)
         val ALARM_OPTIONS = listOf(-1, 0, 10, 20, 30, 45, 60, 90)
+        val SILENT_OPTIONS = listOf(20, 30, 45, 60, 90)
     }
 }

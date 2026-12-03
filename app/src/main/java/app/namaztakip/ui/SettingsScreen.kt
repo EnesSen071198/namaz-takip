@@ -57,6 +57,17 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
             }
         }
         item { PermissionSection() }
+        item { PinnedCard(settings.pinned, vm::setPinned) }
+        item {
+            SilentCard(
+                friday = settings.silentFriday,
+                all = settings.silentAll,
+                minutes = settings.silentMinutes,
+                onFriday = { vm.setSilentFriday(it) },
+                onAll = { vm.setSilentAll(it) },
+                onMinutes = { vm.setSilentMinutes(it) },
+            )
+        }
         item { Text("Vakit bildirimleri ve alarm", style = MaterialTheme.typography.titleLarge) }
         items(Vakit.entries) { v ->
             VakitSettingCard(
@@ -193,5 +204,76 @@ private fun PermissionRow(label: String, granted: Boolean, onFix: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text((if (granted) "✓ " else "✗ ") + label, modifier = Modifier.weight(1f))
         if (!granted) OutlinedButton(onClick = onFix) { Text("Aç") }
+    }
+}
+
+@Composable
+private fun PinnedCard(pinned: Boolean, onChange: (Boolean) -> Unit) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Bildirim panelinde sabitle", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Sıradaki vakit hep görünür. Son 1 saatte canlı dakika geri sayımına geçer.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(checked = pinned, onCheckedChange = onChange)
+        }
+    }
+}
+
+@Composable
+private fun SilentCard(
+    friday: Boolean,
+    all: Boolean,
+    minutes: Int,
+    onFriday: (Boolean) -> Unit,
+    onAll: (Boolean) -> Unit,
+    onMinutes: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        tick++
+        onPauseOrDispose { }
+    }
+    @Suppress("UNUSED_VARIABLE") val t = tick
+    val dnd = app.namaztakip.alarm.SilentMode.hasDndAccess(context)
+
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Otomatik sessiz", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Cuma namazında sessize al", modifier = Modifier.weight(1f))
+                Switch(checked = friday, onCheckedChange = onFriday)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Her namaz vaktinde sessize al", modifier = Modifier.weight(1f))
+                Switch(checked = all, onCheckedChange = onAll)
+            }
+            Text("Vakit girişinden itibaren süre", style = MaterialTheme.typography.bodySmall)
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Settings.SILENT_OPTIONS.forEach { m ->
+                    FilterChip(selected = m == minutes, onClick = { onMinutes(m) }, label = { Text("$m dk") })
+                }
+            }
+            if ((friday || all) && !dnd) {
+                Text(
+                    "Tam sessiz için \"Rahatsız Etmeyin erişimi\" gerekiyor. İzin verilmezse telefon titreşime alınır.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(onClick = { context.startActivity(Permissions.dndAccessSettings()) }) {
+                    Text("Erişim ver")
+                }
+            }
+            Text(
+                "Süre bitince telefon eski moduna döner. Bu arada modu kendiniz değiştirirseniz dokunulmaz.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }

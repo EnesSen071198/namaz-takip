@@ -15,6 +15,18 @@ object Notifications {
     fun idAt(v: Vakit) = 10 + v.ordinal
     fun idBefore(v: Vakit) = 30 + v.ordinal
     const val ID_ALARM = 99
+    const val ID_SILENT = 98
+
+    fun showSilent(context: Context, v: Vakit, minutes: Int, mode: Int) {
+        val what = if (mode == android.media.AudioManager.RINGER_MODE_SILENT) "sessize" else "titreşime"
+        val title = if (v == Vakit.OGLE && java.time.LocalDate.now().dayOfWeek == java.time.DayOfWeek.FRIDAY) {
+            "Cuma namazı: telefon $what alındı"
+        } else "${v.prayerLabel} namazı: telefon $what alındı"
+        val b = base(context, NamazApp.CHANNEL_BEFORE, title, "$minutes dk sonra eski haline dönecek")
+            .setSilent(true)
+            .setOngoing(true)
+        notify(context, ID_SILENT, b)
+    }
 
     /** Alarm başlığı: "İmsak vaktine 30 dk kaldı" / "Öğle vakti girdi" */
     fun alarmTitle(v: Vakit, minutes: Int): String = when {

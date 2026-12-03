@@ -19,6 +19,9 @@ object AlarmScheduler {
     const val TYPE_AT = "at"
     const val TYPE_BEFORE = "before"
     const val TYPE_ALARM = "alarm"
+    const val TYPE_PIN = "pin"
+    const val TYPE_SILENT_ON = "silent_on"
+    const val TYPE_SILENT_OFF = "silent_off"
 
     const val EXTRA_VAKIT = "vakit"
     const val EXTRA_TYPE = "type"
@@ -39,6 +42,8 @@ object AlarmScheduler {
         val settings = repo.settings.current()
         val days = repo.upcomingDays(DAYS)
         val now = ZonedDateTime.now()
+
+        schedulePinSwitch(context, days, settings.pinned)
 
         for (dayIdx in 0 until DAYS) {
             val day = days.getOrNull(dayIdx)
@@ -72,6 +77,23 @@ object AlarmScheduler {
                 } else {
                     cancel(context, alarmCode)
                 }
+
+                // Otomatik sessiz: Cuma öğlesi ve/veya tüm namaz vakitleri
+                val onCode = requestCode(dayIdx, v, TYPE_SILENT_ON)
+                val offCode = requestCode(dayIdx, v, TYPE_SILENT_OFF)
+                val isFridayNoon = v == Vakit.OGLE && time.dayOfWeek == java.time.DayOfWeek.FRIDAY
+                val silence = v.isPrayer && (settings.silentAll || (settings.silentFriday && isFridayNoon))
+                val offTime = time.plusMinutes(settings.silentMinutes.toLong())
+                if (silence && offTime.isAfter(now)) {
+                    if (time.isAfter(now)) {
+                        set(context, onCode, time.toInstant().toEpochMilli(), v, TYPE_SILENT_ON, day.date, day.timeText(v), settings.silentMinutes)
+                    } else cancel(context, onCode)
+                    set(context, offCode, offTime.toInstant().toEpochMilli(), v, TYPE_SILENT_OFF, day.date, day.timeText(v), 0)
+                } else {
+                    cancel(context, onCode)
+                    // Açılmış bir sessizi yarıda bırakmamak için kapatma alarmı sadece ayar kapalıysa iptal edilmez.
+                    if (!silence) cancel(context, offCode)
+                }
             }
         }
     }
@@ -80,10 +102,24 @@ object AlarmScheduler {
         1000 + dayIdx * 100 + v.ordinal * 10 + when (type) {
             TYPE_AT -> 0
             TYPE_BEFORE -> 1
-            else -> 2
+            TYPE_ALARM -> 2
+            TYPE_SILENT_ON -> 3
+            else -> 4
         }
 
     private const val SNOOZE_CODE = 3000
+    private const val PIN_CODE = 3001
+
+    /** Sabit bildirimin, vakte 1 saat kala canlı geri sayıma geçmesi için. */
+    private fun schedulePinSwitch(context: Context, days: List<app.namaztakip.data.PrayerDay>, pinned: Boolean) {
+        val next = app.namaztakip.data.Repository.nextEvent(days)
+        val switchAt = next?.time?.minusMinutes(60)
+        if (!pinned || next == null || switchAt == null || !switchAt.isAfter(ZonedDateTime.now())) {
+            cancel(context, PIN_CODE)
+            return
+        }
+        set(context, PIN_CODE, switchAt.toInstant().toEpochMilli(), next.vakit, TYPE_PIN, next.day.date, next.day.timeText(next.vakit), 60)
+    }
 
     /** Alarmı X dakika sonra tekrar çaldırır. */
     fun snooze(context: Context, v: Vakit, date: String, timeText: String, minutes: Int = 5) {

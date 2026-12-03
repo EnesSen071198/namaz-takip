@@ -34,6 +34,18 @@ class AlarmReceiver : BroadcastReceiver() {
                         Notifications.showAlarm(context, vakit, date, timeText, minutes)
                 }
             }
+            when (type) {
+                // Sessiz açma/kapama gecikse bile uygulanmalı (kapatma özellikle).
+                AlarmScheduler.TYPE_SILENT_ON -> if (!tooLate) {
+                    SilentMode.enable(context)?.let { mode ->
+                        Notifications.showSilent(context, vakit, minutes, mode)
+                    }
+                }
+                AlarmScheduler.TYPE_SILENT_OFF -> {
+                    SilentMode.restore(context)
+                    Notifications.cancel(context, Notifications.ID_SILENT)
+                }
+            }
             WidgetUpdater.updateAll(context)
             AlarmScheduler.scheduleAll(context)
             RefreshWorker.enqueueOnce(context)
