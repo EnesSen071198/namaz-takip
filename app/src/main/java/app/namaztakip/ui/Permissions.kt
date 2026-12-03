@@ -22,6 +22,16 @@ object Permissions {
 
     fun exactAlarmGranted(context: Context) = AlarmScheduler.canScheduleExact(context)
 
+    /** Android 14+: alarmın kilit ekranında tam ekran açılabilmesi için. */
+    fun fullScreenGranted(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 34 ||
+            context.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+
+    fun fullScreenSettings(context: Context): Intent =
+        if (Build.VERSION.SDK_INT >= 34) {
+            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+        } else appDetails(context)
+
     fun batteryUnrestricted(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 

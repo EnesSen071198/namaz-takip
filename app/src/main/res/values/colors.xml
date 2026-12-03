@@ -1,6 +1,8 @@
 <resources>
-    <color name="widget_bg">#E61B2A22</color>
+    <color name="widget_bg_start">#F21B6B4F</color>
+    <color name="widget_bg_end">#F20B2E22</color>
+    <color name="widget_pill">#33FFFFFF</color>
     <color name="widget_text">#FFFFFFFF</color>
     <color name="widget_dim">#B3FFFFFF</color>
-    <color name="widget_accent">#FF7FD1AE</color>
+    <color name="widget_accent">#FFFFE08F</color>
 </resources>

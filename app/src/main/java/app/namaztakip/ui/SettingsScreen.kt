@@ -15,19 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,44 +37,44 @@ import app.namaztakip.data.AppSettings
 import app.namaztakip.data.Settings
 import app.namaztakip.data.Vakit
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onBack: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Ayarlar") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { ScreenTitle("Ayarlar") }
+        item {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Konum", style = MaterialTheme.typography.labelLarge)
+                        Text(settings.placeLabel, style = MaterialTheme.typography.titleMedium)
                     }
-                },
-            )
-        },
-    ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { Text("Bildirimler", style = MaterialTheme.typography.titleLarge) }
-            items(Vakit.entries) { v ->
-                VakitSettingCard(
-                    vakit = v,
-                    notifyAt = settings.notifyAt[v] == true,
-                    minutesBefore = settings.minutesBefore[v] ?: 0,
-                    onNotifyAt = { vm.setNotifyAt(v, it) },
-                    onMinutes = { vm.setMinutesBefore(v, it) },
-                )
+                    OutlinedButton(onClick = onLocation) { Text("Değiştir") }
+                }
             }
-            item { PermissionSection() }
-            item {
-                Card {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Hakkında", fontWeight = FontWeight.SemiBold)
-                        Text("Vakitler Diyanet İşleri Başkanlığı verisidir; 30 gün önceden indirilir, internet yokken de çalışır.")
-                        Text("Reklam yok, hesap yok. Tüm kayıtlarınız yalnızca bu telefonda tutulur.")
-                    }
+        }
+        item { PermissionSection() }
+        item { Text("Vakit bildirimleri ve alarm", style = MaterialTheme.typography.titleLarge) }
+        items(Vakit.entries) { v ->
+            VakitSettingCard(
+                vakit = v,
+                notifyAt = settings.notifyAt[v] == true,
+                minutesBefore = settings.minutesBefore[v] ?: 0,
+                alarmMinutes = settings.alarmMinutes[v] ?: -1,
+                onNotifyAt = { vm.setNotifyAt(v, it) },
+                onMinutes = { vm.setMinutesBefore(v, it) },
+                onAlarm = { vm.setAlarmMinutes(v, it) },
+            )
+        }
+        item {
+            Card(shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Hakkında", fontWeight = FontWeight.SemiBold)
+                    Text("Vakitler Diyanet İşleri Başkanlığı verisidir; 30 gün önceden indirilir, internet yokken de çalışır.")
+                    Text("Reklam yok, hesap yok. Tüm kayıtlarınız yalnızca bu telefonda tutulur.")
                 }
             }
         }
@@ -92,10 +86,12 @@ private fun VakitSettingCard(
     vakit: Vakit,
     notifyAt: Boolean,
     minutesBefore: Int,
+    alarmMinutes: Int,
     onNotifyAt: (Boolean) -> Unit,
     onMinutes: (Int) -> Unit,
+    onAlarm: (Int) -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -124,6 +120,31 @@ private fun VakitSettingCard(
                     )
                 }
             }
+            Text(
+                if (vakit == Vakit.IMSAK) "⏰ Alarm (sahur / sabah için ideal)" else "⏰ Alarm (kapatana kadar çalar)",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+            )
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Settings.ALARM_OPTIONS.forEach { m ->
+                    FilterChip(
+                        selected = m == alarmMinutes,
+                        onClick = { onAlarm(m) },
+                        label = {
+                            Text(
+                                when {
+                                    m < 0 -> "Kapalı"
+                                    m == 0 -> "Vaktinde"
+                                    else -> "$m dk önce"
+                                }
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -139,7 +160,7 @@ private fun PermissionSection() {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     @Suppress("UNUSED_VARIABLE") val t = tick
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Bildirimlerin gecikmemesi için", fontWeight = FontWeight.SemiBold)
             PermissionRow("Bildirim izni", Permissions.notificationsGranted(context)) {
@@ -148,6 +169,9 @@ private fun PermissionSection() {
             }
             PermissionRow("Tam zamanlı alarm (exact alarm)", Permissions.exactAlarmGranted(context)) {
                 context.startActivity(Permissions.exactAlarmSettings(context))
+            }
+            PermissionRow("Alarm tam ekran açılabilir", Permissions.fullScreenGranted(context)) {
+                context.startActivity(Permissions.fullScreenSettings(context))
             }
             PermissionRow("Pil optimizasyonu kapalı", Permissions.batteryUnrestricted(context)) {
                 context.startActivity(Permissions.batterySettings())

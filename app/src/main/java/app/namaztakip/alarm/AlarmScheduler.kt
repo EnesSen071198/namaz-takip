@@ -18,6 +18,7 @@ import java.time.ZonedDateTime
 object AlarmScheduler {
     const val TYPE_AT = "at"
     const val TYPE_BEFORE = "before"
+    const val TYPE_ALARM = "alarm"
 
     const val EXTRA_VAKIT = "vakit"
     const val EXTRA_TYPE = "type"
@@ -62,12 +63,33 @@ object AlarmScheduler {
                 } else {
                     cancel(context, beforeCode)
                 }
+
+                val alarmCode = requestCode(dayIdx, v, TYPE_ALARM)
+                val alarmMin = settings.alarmMinutes[v] ?: -1
+                val alarmTime = time.minusMinutes(alarmMin.coerceAtLeast(0).toLong())
+                if (alarmMin >= 0 && alarmTime.isAfter(now)) {
+                    set(context, alarmCode, alarmTime.toInstant().toEpochMilli(), v, TYPE_ALARM, day.date, day.timeText(v), alarmMin)
+                } else {
+                    cancel(context, alarmCode)
+                }
             }
         }
     }
 
     private fun requestCode(dayIdx: Int, v: Vakit, type: String) =
-        1000 + dayIdx * 100 + v.ordinal * 10 + if (type == TYPE_AT) 0 else 1
+        1000 + dayIdx * 100 + v.ordinal * 10 + when (type) {
+            TYPE_AT -> 0
+            TYPE_BEFORE -> 1
+            else -> 2
+        }
+
+    private const val SNOOZE_CODE = 3000
+
+    /** Alarmı X dakika sonra tekrar çaldırır. */
+    fun snooze(context: Context, v: Vakit, date: String, timeText: String, minutes: Int = 5) {
+        val at = System.currentTimeMillis() + minutes * 60_000L
+        set(context, SNOOZE_CODE, at, v, TYPE_ALARM, date, timeText, -2)
+    }
 
     private fun baseIntent(context: Context) = Intent(context, AlarmReceiver::class.java)
 
@@ -88,7 +110,14 @@ object AlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         try {
-            if (canScheduleExact(context)) {
+            if (type == TYPE_ALARM && canScheduleExact(context)) {
+                // Çalar saat: sistem durum çubuğunda alarm simgesi gösterir, Doze'da bile tam vaktinde çalar.
+                val show = PendingIntent.getActivity(
+                    context, 0, Intent(context, app.namaztakip.ui.MainActivity::class.java),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, show), pi)
+            } else if (canScheduleExact(context)) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
             } else {
                 // İzin yoksa Android birkaç dakika gecikmeli tetikleyebilir.

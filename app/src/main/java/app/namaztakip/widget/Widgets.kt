@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import app.namaztakip.R
+import app.namaztakip.alarm.PrayedReceiver
 import app.namaztakip.alarm.launchAsync
 import app.namaztakip.data.AppSettings
 import app.namaztakip.data.NextEvent
@@ -19,6 +20,10 @@ import app.namaztakip.data.Repository
 import app.namaztakip.data.Vakit
 import app.namaztakip.repo
 import app.namaztakip.ui.MainActivity
+import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class NextPrayerWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -37,13 +42,15 @@ class TimesWidget : AppWidgetProvider() {
  * saniyede bir güncelleme gerekmez, pil harcamaz. Vakit girince alarm widget'ı yeniler.
  */
 object WidgetUpdater {
-    private val timeIds = mapOf(
-        Vakit.IMSAK to (R.id.label_imsak to R.id.time_imsak),
-        Vakit.GUNES to (R.id.label_gunes to R.id.time_gunes),
-        Vakit.OGLE to (R.id.label_ogle to R.id.time_ogle),
-        Vakit.IKINDI to (R.id.label_ikindi to R.id.time_ikindi),
-        Vakit.AKSAM to (R.id.label_aksam to R.id.time_aksam),
-        Vakit.YATSI to (R.id.label_yatsi to R.id.time_yatsi),
+    private class CellIds(val cell: Int, val label: Int, val time: Int, val check: Int)
+
+    private val cells = mapOf(
+        Vakit.IMSAK to CellIds(R.id.cell_imsak, R.id.label_imsak, R.id.time_imsak, R.id.check_imsak),
+        Vakit.GUNES to CellIds(R.id.cell_gunes, R.id.label_gunes, R.id.time_gunes, R.id.check_gunes),
+        Vakit.OGLE to CellIds(R.id.cell_ogle, R.id.label_ogle, R.id.time_ogle, R.id.check_ogle),
+        Vakit.IKINDI to CellIds(R.id.cell_ikindi, R.id.label_ikindi, R.id.time_ikindi, R.id.check_ikindi),
+        Vakit.AKSAM to CellIds(R.id.cell_aksam, R.id.label_aksam, R.id.time_aksam, R.id.check_aksam),
+        Vakit.YATSI to CellIds(R.id.cell_yatsi, R.id.label_yatsi, R.id.time_yatsi, R.id.check_yatsi),
     )
 
     suspend fun updateAll(context: Context) {
@@ -56,10 +63,16 @@ object WidgetUpdater {
         val settings = repo.settings.current()
         val days = repo.upcomingDays(2)
         val next = Repository.nextEvent(days)
+        val today = LocalDate.now().toString()
+        val prayedToday = repo.prayedOn(today)
 
-        if (nextIds.isNotEmpty()) manager.updateAppWidget(nextIds, buildNext(context, next, settings))
+        if (nextIds.isNotEmpty()) {
+            manager.updateAppWidget(nextIds, buildNext(context, next, settings, prayedToday))
+        }
         if (timesIds.isNotEmpty()) {
-            manager.updateAppWidget(timesIds, buildTimes(context, next, next?.day ?: days.firstOrNull(), settings))
+            val day = days.firstOrNull { it.date == today } ?: next?.day ?: days.firstOrNull()
+            val prayedForDay = if (day == null || day.date == today) prayedToday else repo.prayedOn(day.date)
+            manager.updateAppWidget(timesIds, buildTimes(context, next, day, settings, prayedForDay))
         }
     }
 
@@ -74,9 +87,10 @@ object WidgetUpdater {
         setViewVisibility(R.id.countdown, View.VISIBLE)
     }
 
-    private fun buildNext(context: Context, next: NextEvent?, s: AppSettings): RemoteViews {
+    private fun buildNext(context: Context, next: NextEvent?, s: AppSettings, prayed: Set<Vakit>): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_next)
         views.setOnClickPendingIntent(R.id.root, openApp(context))
+        views.setTextViewText(R.id.count, "✓ ${Vakit.prayers.count { it in prayed }}/5")
         if (next == null) {
             views.setTextViewText(R.id.title, "Namaz Takip")
             views.setViewVisibility(R.id.countdown, View.GONE)
@@ -89,18 +103,53 @@ object WidgetUpdater {
         return views
     }
 
-    private fun buildTimes(context: Context, next: NextEvent?, day: PrayerDay?, s: AppSettings): RemoteViews {
+    private fun buildTimes(
+        context: Context, next: NextEvent?, day: PrayerDay?, s: AppSettings, prayed: Set<Vakit>,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_times)
-        views.setOnClickPendingIntent(R.id.root, openApp(context))
+        views.setOnClickPendingIntent(R.id.header, openApp(context))
         views.setTextViewText(R.id.place, s.placeLabel)
+        views.setTextViewText(
+            R.id.date,
+            day?.let {
+                val d = LocalDate.parse(it.date).format(DateTimeFormatter.ofPattern("d MMMM EEEE", Locale.forLanguageTag("tr-TR")))
+                if (it.hijri.isNotBlank()) "$d · ${it.hijri}" else d
+            } ?: "",
+        )
         val normal = ContextCompat.getColor(context, R.color.widget_text)
         val dim = ContextCompat.getColor(context, R.color.widget_dim)
         val accent = ContextCompat.getColor(context, R.color.widget_accent)
-        for ((v, ids) in timeIds) {
-            val highlight = next?.vakit == v
-            views.setTextViewText(ids.second, day?.timeText(v) ?: "--:--")
-            views.setTextColor(ids.second, if (highlight) accent else normal)
-            views.setTextColor(ids.first, if (highlight) accent else dim)
+        val now = ZonedDateTime.now()
+
+        for ((v, ids) in cells) {
+            val highlight = next != null && next.vakit == v && next.day.date == day?.date
+            views.setTextViewText(ids.time, day?.timeText(v) ?: "--:--")
+            views.setTextColor(ids.time, if (highlight) accent else normal)
+            views.setTextColor(ids.label, if (highlight) accent else dim)
+            views.setInt(ids.cell, "setBackgroundResource", if (highlight) R.drawable.widget_pill else R.drawable.widget_cell)
+
+            val entered = day != null && !day.at(v).isAfter(now)
+            views.setTextViewText(
+                ids.check,
+                when {
+                    !v.isPrayer -> " "
+                    v in prayed -> "✓"
+                    entered -> "○"
+                    else -> " "
+                },
+            )
+            // Girmiş bir vakte dokununca "kıldım" işaretlenir/kaldırılır; diğerleri uygulamayı açar.
+            val click = if (v.isPrayer && entered && day != null) {
+                PendingIntent.getBroadcast(
+                    context, 800 + v.ordinal,
+                    Intent(context, PrayedReceiver::class.java)
+                        .putExtra(PrayedReceiver.EXTRA_DATE, day.date)
+                        .putExtra(PrayedReceiver.EXTRA_VAKIT, v.name)
+                        .putExtra(PrayedReceiver.EXTRA_TOGGLE, true),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            } else openApp(context)
+            views.setOnClickPendingIntent(ids.cell, click)
         }
         if (next == null) {
             views.setTextViewText(R.id.next_label, "")

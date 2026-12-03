@@ -14,6 +14,64 @@ import app.namaztakip.ui.MainActivity
 object Notifications {
     fun idAt(v: Vakit) = 10 + v.ordinal
     fun idBefore(v: Vakit) = 30 + v.ordinal
+    const val ID_ALARM = 99
+
+    /** Alarm başlığı: "İmsak vaktine 30 dk kaldı" / "Öğle vakti girdi" */
+    fun alarmTitle(v: Vakit, minutes: Int): String = when {
+        minutes == -2 -> "${v.label} alarmı (ertelendi)"
+        minutes > 0 && v == Vakit.IMSAK -> "Sahur / sabah: imsaka $minutes dk kaldı"
+        minutes > 0 -> "${v.label} vaktine $minutes dk kaldı"
+        v == Vakit.GUNES -> "Güneş doğuyor"
+        else -> "${v.prayerLabel} namazı vakti girdi"
+    }
+
+    /**
+     * Çalar saat: tam ekran açılır (kilit ekranında bile), ses "kapat" denene kadar tekrar eder (FLAG_INSISTENT).
+     */
+    @SuppressLint("MissingPermission")
+    fun showAlarm(context: Context, v: Vakit, date: String, timeText: String, minutes: Int) {
+        val fullScreen = PendingIntent.getActivity(
+            context, 700,
+            Intent(context, app.namaztakip.ui.AlarmActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+                .putExtra(AlarmActionReceiver.EXTRA_VAKIT, v.name)
+                .putExtra(AlarmActionReceiver.EXTRA_DATE, date)
+                .putExtra(AlarmActionReceiver.EXTRA_TIME_TEXT, timeText)
+                .putExtra("minutes", minutes),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = NotificationCompat.Builder(context, NamazApp.CHANNEL_ALARM)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setContentTitle(alarmTitle(v, minutes))
+            .setContentText("${v.label}: $timeText")
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setFullScreenIntent(fullScreen, true)
+            .setContentIntent(fullScreen)
+            .addAction(0, "Kapat", alarmAction(context, AlarmActionReceiver.ACTION_DISMISS, v, date, timeText))
+            .addAction(0, "5 dk ertele", alarmAction(context, AlarmActionReceiver.ACTION_SNOOZE, v, date, timeText))
+        val nm = NotificationManagerCompat.from(context)
+        if (!nm.areNotificationsEnabled()) return
+        val n = builder.build()
+        n.flags = n.flags or android.app.Notification.FLAG_INSISTENT
+        try {
+            nm.notify(ID_ALARM, n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    private fun alarmAction(context: Context, action: String, v: Vakit, date: String, timeText: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, if (action == AlarmActionReceiver.ACTION_SNOOZE) 601 else 600,
+            Intent(context, AlarmActionReceiver::class.java)
+                .setAction(action)
+                .putExtra(AlarmActionReceiver.EXTRA_VAKIT, v.name)
+                .putExtra(AlarmActionReceiver.EXTRA_DATE, date)
+                .putExtra(AlarmActionReceiver.EXTRA_TIME_TEXT, timeText),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     fun showAt(context: Context, v: Vakit, date: String, timeText: String, place: String) {
         val title = if (v == Vakit.GUNES) "Güneş doğdu" else "${v.prayerLabel} namazı vakti girdi"

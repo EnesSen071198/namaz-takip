@@ -30,6 +30,8 @@ class AlarmReceiver : BroadcastReceiver() {
                     }
                     AlarmScheduler.TYPE_BEFORE ->
                         Notifications.showBefore(context, vakit, timeText, minutes, settings.placeLabel)
+                    AlarmScheduler.TYPE_ALARM ->
+                        Notifications.showAlarm(context, vakit, date, timeText, minutes)
                 }
             }
             WidgetUpdater.updateAll(context)
@@ -46,8 +48,10 @@ class PrayedReceiver : BroadcastReceiver() {
         val vakit = intent.getStringExtra(EXTRA_VAKIT)
             ?.let { runCatching { Vakit.valueOf(it) }.getOrNull() } ?: return
         val notifId = intent.getIntExtra(EXTRA_NOTIF_ID, -1)
+        val toggle = intent.getBooleanExtra(EXTRA_TOGGLE, false)
         launchAsync {
-            context.repo.setPrayed(date, vakit, true)
+            val newState = if (toggle) vakit !in context.repo.prayedOn(date) else true
+            context.repo.setPrayed(date, vakit, newState)
             if (notifId >= 0) Notifications.cancel(context, notifId)
             WidgetUpdater.updateAll(context)
         }
@@ -57,6 +61,31 @@ class PrayedReceiver : BroadcastReceiver() {
         const val EXTRA_DATE = "date"
         const val EXTRA_VAKIT = "vakit"
         const val EXTRA_NOTIF_ID = "notif_id"
+        const val EXTRA_TOGGLE = "toggle"
+    }
+}
+
+/** Alarm bildirimindeki "Kapat" ve "5 dk ertele" butonları. */
+class AlarmActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Notifications.cancel(context, Notifications.ID_ALARM)
+        if (intent.action == ACTION_SNOOZE) {
+            val vakit = intent.getStringExtra(EXTRA_VAKIT)
+                ?.let { runCatching { Vakit.valueOf(it) }.getOrNull() } ?: return
+            AlarmScheduler.snooze(
+                context, vakit,
+                intent.getStringExtra(EXTRA_DATE) ?: "",
+                intent.getStringExtra(EXTRA_TIME_TEXT) ?: "",
+            )
+        }
+    }
+
+    companion object {
+        const val ACTION_DISMISS = "app.namaztakip.ALARM_DISMISS"
+        const val ACTION_SNOOZE = "app.namaztakip.ALARM_SNOOZE"
+        const val EXTRA_VAKIT = "vakit"
+        const val EXTRA_DATE = "date"
+        const val EXTRA_TIME_TEXT = "time_text"
     }
 }
 

@@ -36,6 +36,28 @@ class NamazApp : Application() {
                 description = "Vakte X dakika kala hatırlatma"
             }
         )
+        createAlarmChannel(nm)
+    }
+
+    private fun createAlarmChannel(nm: NotificationManager) {
+        val sound = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
+            ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALARM, "Alarm (çalar saat)", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Kapatılana kadar çalan vakit alarmı"
+                setSound(
+                    sound,
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 800, 400, 800)
+                setBypassDnd(true)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            }
+        )
     }
 
     private fun schedulePeriodicRefresh() {
@@ -49,6 +71,7 @@ class NamazApp : Application() {
     companion object {
         const val CHANNEL_VAKIT = "vakit"
         const val CHANNEL_BEFORE = "before"
+        const val CHANNEL_ALARM = "alarm_v1"
     }
 }
 

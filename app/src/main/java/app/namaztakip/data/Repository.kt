@@ -90,6 +90,20 @@ class Repository(private val context: Context) {
 
     fun observePrayed(date: String) = dao.observePrayed(date)
 
+    fun observePrayedSince(from: String) = dao.observePrayedSince(from)
+
+    suspend fun prayedOn(date: String): Set<Vakit> =
+        dao.prayedOn(date).mapNotNull { runCatching { Vakit.valueOf(it.vakit) }.getOrNull() }.toSet()
+
+    // ---- Kaza ----
+
+    fun observeKaza() = dao.observeKaza()
+
+    suspend fun addKaza(type: KazaType, delta: Int) {
+        val current = dao.kazaCount(type.name) ?: 0
+        dao.upsertKaza(KazaEntity(type.name, (current + delta).coerceAtLeast(0)))
+    }
+
     companion object {
         /** Şu andan sonraki ilk vakit (Güneş dahil). */
         fun nextEvent(days: List<PrayerDay>, now: ZonedDateTime = ZonedDateTime.now()): NextEvent? {
@@ -99,6 +113,10 @@ class Repository(private val context: Context) {
             }
             return null
         }
+
+        /** Şu andan önceki son vakit girişi (geri sayım halkası için). */
+        fun previousTime(days: List<PrayerDay>, now: ZonedDateTime = ZonedDateTime.now()): ZonedDateTime? =
+            days.flatMap { d -> Vakit.entries.map { d.at(it) } }.lastOrNull { !it.isAfter(now) }
 
         /** Şu an içinde bulunulan vakit (vurgulamak için). */
         fun currentVakit(day: PrayerDay, now: ZonedDateTime = ZonedDateTime.now()): Vakit? =

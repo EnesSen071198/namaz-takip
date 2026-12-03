@@ -7,6 +7,7 @@ import app.namaztakip.alarm.AlarmScheduler
 import app.namaztakip.data.AppSettings
 import app.namaztakip.data.City
 import app.namaztakip.data.District
+import app.namaztakip.data.KazaType
 import app.namaztakip.data.LocationFinder
 import app.namaztakip.data.PrayerDay
 import app.namaztakip.data.Vakit
@@ -50,6 +51,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .flatMapLatest { date -> repo.observePrayed(date) }
         .map { list -> list.mapNotNull { runCatching { Vakit.valueOf(it.vakit) }.getOrNull() }.toSet() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Son ~400 günün kıldım kayıtları: tarih -> kılınan vakitler */
+    val history: StateFlow<Map<String, Set<Vakit>>> =
+        repo.observePrayedSince(LocalDate.now().minusDays(400).toString())
+            .map { list ->
+                list.groupBy { it.date }.mapValues { e ->
+                    e.value.mapNotNull { runCatching { Vakit.valueOf(it.vakit) }.getOrNull() }.toSet()
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val kaza: StateFlow<Map<KazaType, Int>> = repo.observeKaza()
+        .map { list -> KazaType.entries.associateWith { t -> list.firstOrNull { it.type == t.name }?.count ?: 0 } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, KazaType.entries.associateWith { 0 })
+
+    fun addKaza(type: KazaType, delta: Int) = viewModelScope.launch { repo.addKaza(type, delta) }
+
+    /** "X günlük kaza borcum var": her vakte X ekler. */
+    fun addKazaDays(days: Int) = viewModelScope.launch {
+        KazaType.entries.forEach { repo.addKaza(it, days) }
+    }
+
+    fun setAlarmMinutes(v: Vakit, minutes: Int) = viewModelScope.launch {
+        repo.settings.setAlarmMinutes(v, minutes)
+        AlarmScheduler.scheduleAll(getApplication())
+    }
 
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)

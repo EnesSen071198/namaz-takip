@@ -5,6 +5,9 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Room
@@ -51,6 +54,28 @@ data class PrayedEntry(
     val markedAt: Long,
 )
 
+/** Kaza borcu: tür başına kalan adet. */
+@Entity(tableName = "kaza")
+data class KazaEntity(
+    @PrimaryKey val type: String,
+    val count: Int,
+)
+
+enum class KazaType(val label: String) {
+    SABAH("Sabah"), OGLE("Öğle"), IKINDI("İkindi"), AKSAM("Akşam"), YATSI("Yatsı"), VITIR("Vitir");
+
+    companion object {
+        fun of(v: Vakit): KazaType? = when (v) {
+            Vakit.IMSAK -> SABAH
+            Vakit.OGLE -> OGLE
+            Vakit.IKINDI -> IKINDI
+            Vakit.AKSAM -> AKSAM
+            Vakit.YATSI -> YATSI
+            Vakit.GUNES -> null
+        }
+    }
+}
+
 @Dao
 interface PrayerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -76,14 +101,37 @@ interface PrayerDao {
 
     @Query("SELECT * FROM prayed WHERE date = :date")
     fun observePrayed(date: String): Flow<List<PrayedEntry>>
+
+    @Query("SELECT * FROM prayed WHERE date = :date")
+    suspend fun prayedOn(date: String): List<PrayedEntry>
+
+    @Query("SELECT * FROM prayed WHERE date >= :from")
+    fun observePrayedSince(from: String): Flow<List<PrayedEntry>>
+
+    @Query("SELECT * FROM kaza")
+    fun observeKaza(): Flow<List<KazaEntity>>
+
+    @Query("SELECT count FROM kaza WHERE type = :type")
+    suspend fun kazaCount(type: String): Int?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertKaza(entity: KazaEntity)
 }
 
-@Database(entities = [PrayerDay::class, PrayedEntry::class], version = 1, exportSchema = false)
+@Database(entities = [PrayerDay::class, PrayedEntry::class, KazaEntity::class], version = 2, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): PrayerDao
 
     companion object {
         fun create(context: Context): AppDb =
-            Room.databaseBuilder(context, AppDb::class.java, "namaz.db").build()
+            Room.databaseBuilder(context, AppDb::class.java, "namaz.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `kaza` (`type` TEXT NOT NULL, `count` INTEGER NOT NULL, PRIMARY KEY(`type`))")
+            }
+        }
     }
 }

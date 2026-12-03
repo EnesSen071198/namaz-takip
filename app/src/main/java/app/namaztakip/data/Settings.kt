@@ -22,6 +22,8 @@ data class AppSettings(
     val notifyAt: Map<Vakit, Boolean>,
     /** Vakitten kaç dakika önce hatırlatılsın (0 = kapalı) */
     val minutesBefore: Map<Vakit, Int>,
+    /** Çalar saat: -1 kapalı, 0 vaktinde, >0 vakitten X dk önce */
+    val alarmMinutes: Map<Vakit, Int>,
 ) {
     val hasLocation get() = districtId != null
     val placeLabel: String
@@ -48,6 +50,7 @@ class Settings(private val context: Context) {
         val districtName = stringPreferencesKey("district_name")
         fun notify(v: Vakit) = booleanPreferencesKey("notify_${v.name}")
         fun before(v: Vakit) = intPreferencesKey("before_${v.name}")
+        fun alarm(v: Vakit) = intPreferencesKey("alarm_${v.name}")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -71,6 +74,10 @@ class Settings(private val context: Context) {
         context.dataStore.edit { it[K.before(v)] = minutes }
     }
 
+    suspend fun setAlarmMinutes(v: Vakit, minutes: Int) {
+        context.dataStore.edit { it[K.alarm(v)] = minutes }
+    }
+
     private fun Preferences.toSettings() = AppSettings(
         cityId = this[K.cityId],
         cityName = this[K.cityName],
@@ -78,9 +85,11 @@ class Settings(private val context: Context) {
         districtName = this[K.districtName],
         notifyAt = Vakit.entries.associateWith { this[K.notify(it)] ?: it.isPrayer },
         minutesBefore = Vakit.entries.associateWith { this[K.before(it)] ?: if (it.isPrayer) 15 else 0 },
+        alarmMinutes = Vakit.entries.associateWith { this[K.alarm(it)] ?: -1 },
     )
 
     companion object {
         val BEFORE_OPTIONS = listOf(0, 5, 10, 15, 20, 30, 45, 60)
+        val ALARM_OPTIONS = listOf(-1, 0, 10, 20, 30, 45, 60, 90)
     }
 }
