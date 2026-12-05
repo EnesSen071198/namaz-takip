@@ -212,9 +212,9 @@ private fun PinnedCard(pinned: Boolean, onChange: (Boolean) -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Bildirim panelinde sabitle", style = MaterialTheme.typography.titleMedium)
+                Text("Bildirim çubuğunda vakitleri göster", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Sıradaki vakit hep görünür. Son 1 saatte canlı dakika geri sayımına geçer.",
+                    "Sıradaki vakte kalan süre ve günün 5 vakti bildirim çubuğunda sabit durur. Genişletince tüm vakitler görünür.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

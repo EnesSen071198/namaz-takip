@@ -5,4 +5,5 @@
     <color name="widget_text">#FFFFFFFF</color>
     <color name="widget_dim">#B3FFFFFF</color>
     <color name="widget_accent">#FFFFE08F</color>
+    <color name="notif_accent">#FFB8872A</color>
 </resources>

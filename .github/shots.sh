@@ -1,0 +1,40 @@
+#!/bin/bash
+set -x
+mkdir -p shots
+P=app.namaztakip
+A=$P/.ui.MainActivity
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
+adb shell appops set $P SCHEDULE_EXACT_ALARM allow
+adb shell settings put system time_12_24 24
+shot() { sleep "${2:-4}"; adb exec-out screencap -p > "shots/$1.png"; }
+# İlk açılış: konum ekranı
+adb shell am start -W -n $A
+shot 0-location 5
+adb shell am force-stop $P
+adb shell am start -W -n $A --es demo_city 539 --es demo_district 9541
+shot 1-home 10
+adb shell input swipe 540 1800 540 600 400
+shot 2-home-scrolled 2
+for t in TRACK EXPLORE QIBLA SETTINGS; do
+  adb shell am force-stop $P
+  adb shell am start -W -n $A --es tab $t
+  shot "3-$t" 4
+done
+adb shell am force-stop $P
+adb shell am start -W -n $A
+sleep 3
+adb shell cmd statusbar expand-notifications
+shot 4-notification 3
+adb shell input swipe 540 600 540 1400 300
+shot 5-notification-expanded 2
+adb shell cmd statusbar collapse
+adb shell input keyevent KEYCODE_HOME
+shot 6-launcher 2
+adb shell cmd uimode night yes
+adb shell am force-stop $P
+adb shell am start -W -n $A
+shot 7-home-dark 5
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt
+ls -la shots

@@ -20,6 +20,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -52,7 +54,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { AppTheme { App(vm) } }
+        intent?.let { i ->
+            val city = i.getStringExtra("demo_city")
+            val district = i.getStringExtra("demo_district")
+            if (city != null && district != null) vm.selectById(city, district)
+        }
+        val startTab = intent?.getStringExtra("tab")?.let { t -> Tab.entries.firstOrNull { it.name == t } }
+        setContent { AppTheme { App(vm, startTab ?: Tab.TIMES) } }
     }
 
     override fun onResume() {
@@ -61,32 +69,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Android 12+ cihazlarda duvar kağıdı renklerine uyan Material You teması, eskilerde yeşil tema. */
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
-    val scheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme(
-            primary = Color(0xFF7FD1AE), onPrimary = Color(0xFF003826),
-            primaryContainer = Color(0xFF1B5E45), onPrimaryContainer = Color(0xFFB4F1D2),
-            tertiary = Color(0xFFE6C77A), tertiaryContainer = Color(0xFF5A4A16),
-        )
-        else -> lightColorScheme(
-            primary = Color(0xFF1B6B4F), onPrimary = Color.White,
-            primaryContainer = Color(0xFFB4F1D2), onPrimaryContainer = Color(0xFF002115),
-            tertiary = Color(0xFF8A6D1F), tertiaryContainer = Color(0xFFFFE08F),
-        )
-    }
-    MaterialTheme(colorScheme = scheme, content = content)
-}
+fun AppTheme(content: @Composable () -> Unit) = app.namaztakip.ui.theme.SalahlyTheme(content)
 
 @Composable
-fun App(vm: MainViewModel) {
+fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
     val settings by vm.settings.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(Tab.TIMES) }
+    var tab by rememberSaveable { mutableStateOf(startTab) }
     var choosingLocation by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(settings?.hasLocation) {
@@ -109,13 +98,23 @@ fun App(vm: MainViewModel) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 0.dp,
+            ) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label, maxLines = 1) },
+                        label = { Text(t.label, maxLines = 1, style = MaterialTheme.typography.labelMedium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                            indicatorColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                     )
                 }
             }

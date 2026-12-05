@@ -101,6 +101,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         AlarmScheduler.scheduleAll(getApplication())
     }
 
+    /** Şehir/ilçe kimliğiyle doğrudan konum seçer (ekran görüntüsü testleri için). */
+    fun selectById(cityId: String, districtId: String) = viewModelScope.launch {
+        val city = repo.cities().firstOrNull { it.id == cityId } ?: return@launch
+        val district = repo.districts(cityId).firstOrNull { it.id == districtId } ?: return@launch
+        selectedCity.value = city
+        pickDistrict(district) {}
+    }
+
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
 

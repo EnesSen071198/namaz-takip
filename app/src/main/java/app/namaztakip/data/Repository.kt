@@ -22,10 +22,34 @@ class Repository(private val context: Context) {
 
     // ---- Şehir / ilçe listeleri (dosyada önbelleklenir, çevrimdışı da açılır) ----
 
-    suspend fun cities(): List<City> = cached("cities.json", ListSerializer(City.serializer())) { Api.cities() }
+    // Uygulamaya gömülü liste (CI'da indirilir): ilk açılışta internet beklemeden anında açılır.
+    private var bundledDistricts: Map<String, List<District>>? = null
 
-    suspend fun districts(cityId: String): List<District> =
-        cached("districts_$cityId.json", ListSerializer(District.serializer())) { Api.districts(cityId) }
+    private fun asset(name: String): String? =
+        runCatching { context.assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
+
+    suspend fun cities(): List<City> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        asset("cities.json")?.let { runCatching { Api.json.decodeFromString(ListSerializer(City.serializer()), it) }.getOrNull() }
+    }?.takeIf { it.isNotEmpty() }
+        ?: cached("cities.json", ListSerializer(City.serializer())) { Api.cities() }
+
+    suspend fun districts(cityId: String): List<District> {
+        val bundled = bundledDistricts ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            asset("districts.json")?.let {
+                runCatching {
+                    Api.json.decodeFromString(
+                        kotlinx.serialization.builtins.MapSerializer(
+                            kotlinx.serialization.serializer<String>(),
+                            ListSerializer(District.serializer()),
+                        ),
+                        it,
+                    )
+                }.getOrNull()
+            }
+        }?.also { bundledDistricts = it }
+        bundled?.get(cityId)?.takeIf { it.isNotEmpty() }?.let { return it }
+        return cached("districts_$cityId.json", ListSerializer(District.serializer())) { Api.districts(cityId) }
+    }
 
     private suspend fun <T> cached(
         name: String,

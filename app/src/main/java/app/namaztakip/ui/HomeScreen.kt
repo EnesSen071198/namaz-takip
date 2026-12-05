@@ -4,9 +4,11 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,19 +29,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconToggleButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,20 +48,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.namaztakip.content.EsmaulHusna
 import app.namaztakip.data.AppSettings
 import app.namaztakip.data.PrayerDay
 import app.namaztakip.data.Repository
 import app.namaztakip.data.Vakit
+import app.namaztakip.ui.theme.Brand
+import app.namaztakip.ui.theme.CountdownStyle
+import app.namaztakip.ui.theme.icon
+import app.namaztakip.ui.theme.skyFor
+import app.namaztakip.ui.theme.tint
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -89,16 +94,13 @@ fun HomeScreen(
     val prev = Repository.previousTime(days, now)
     val current = today?.let { Repository.currentVakit(it, now) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            HeroCard(
+            Hero(
                 place = settings.placeLabel,
                 day = today ?: next?.day,
-                nextLabel = next?.vakit?.label,
+                current = current,
+                nextVakit = next?.vakit,
                 nextTime = next?.let { it.day.timeText(it.vakit) },
                 remaining = next?.let { Duration.between(now, it.time).coerceAtLeast(Duration.ZERO) },
                 progress = if (next != null && prev != null) {
@@ -110,194 +112,148 @@ fun HomeScreen(
             )
         }
 
-        item { PermissionBanner(onSettings) }
+        item {
+            // İçerik, kahraman alanın üzerine taşan yuvarlak köşeli bir sayfa gibi durur.
+            Column(
+                Modifier
+                    .offset(y = (-28).dp)
+                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                PermissionBanner(onSettings)
 
-        error?.let { msg ->
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(msg)
-                        Spacer(Modifier.size(8.dp))
-                        OutlinedButton(onClick = vm::retry) { Text("Tekrar dene") }
+                error?.let { msg ->
+                    Notice(msg, action = "Tekrar dene", onAction = vm::retry)
+                }
+
+                if (today == null && next == null) {
+                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        if (loading || error == null) CircularProgressIndicator()
                     }
+                    return@Column
                 }
-            }
-        }
 
-        if (today == null && next == null) {
-            item {
-                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    if (loading || error == null) CircularProgressIndicator()
-                }
-            }
-            return@LazyColumn
-        }
+                today?.let { day ->
+                    if (day.hijri.contains("ramazan", ignoreCase = true)) RamadanCard(day, days, now)
 
-        if (today != null && today.hijri.contains("ramazan", ignoreCase = true)) {
-            item { RamadanCard(today, days, now) }
-        }
-
-        today?.let { day ->
-            item {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                ) {
-                    Column(Modifier.padding(vertical = 8.dp)) {
-                        Vakit.entries.forEachIndexed { i, v ->
-                            VakitRow(
-                                vakit = v,
-                                time = day.timeText(v),
-                                isCurrent = v == current,
-                                isNext = next?.let { it.vakit == v && it.day.date == day.date } == true,
-                                entered = !day.at(v).isAfter(now),
-                                prayed = v in prayed,
-                                onPrayedChange = { vm.togglePrayed(v, it) },
-                            )
-                            if (i < Vakit.entries.lastIndex) {
-                                HorizontalDivider(
-                                    Modifier.padding(horizontal = 20.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                    val count = Vakit.prayers.count { it in prayed }
+                    SectionHeader("Bugünün vakitleri", trailing = "$count/5 kılındı")
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 1.dp,
+                    ) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            Vakit.entries.forEach { v ->
+                                VakitRow(
+                                    vakit = v,
+                                    time = day.timeText(v),
+                                    isCurrent = v == current,
+                                    isNext = next?.let { it.vakit == v && it.day.date == day.date } == true,
+                                    entered = !day.at(v).isAfter(now),
+                                    prayed = v in prayed,
+                                    onPrayedChange = { vm.togglePrayed(v, it) },
                                 )
                             }
                         }
                     }
+                    DayProgress(count)
                 }
-            }
-            item { DailyCard() }
-            item { EsmaHero(app.namaztakip.content.EsmaulHusna.forDate()) }
-            item {
-                val count = Vakit.prayers.count { it in prayed }
-                Card(shape = RoundedCornerShape(24.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Bugün", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            Text(
-                                "$count / 5",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        val p by animateFloatAsState(count / 5f, label = "daily")
-                        LinearProgressIndicator(
-                            progress = { p },
-                            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
-                            strokeCap = StrokeCap.Round,
-                            drawStopIndicator = {},
-                        )
-                        if (count == 5) {
-                            Spacer(Modifier.height(8.dp))
-                            Text("Allah kabul etsin. Bugünün tüm vakitleri tamam.", style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
+
+                SectionHeader("Günün ismi")
+                EsmaHero(EsmaulHusna.forDate())
+                SectionHeader("Günün metni")
+                DailyCard()
             }
         }
     }
 }
 
 @Composable
-private fun HeroCard(
+fun SectionHeader(title: String, trailing: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.Bottom) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        trailing?.let {
+            Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun Hero(
     place: String,
     day: PrayerDay?,
-    nextLabel: String?,
+    current: Vakit?,
+    nextVakit: Vakit?,
     nextTime: String?,
     remaining: Duration?,
     progress: Float,
     onLocation: () -> Unit,
 ) {
-    val cs = MaterialTheme.colorScheme
-    val gradient = Brush.linearGradient(listOf(cs.primary, cs.tertiary))
+    val white = Color.White
     Box(
         Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .clip(RoundedCornerShape(32.dp))
-            .background(gradient)
-            .padding(20.dp),
+            .background(skyFor(current)),
     ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onLocation).padding(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Default.LocationOn, contentDescription = null, tint = cs.onPrimary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(place, color = cs.onPrimary, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
-            }
-            day?.let {
-                val dateText = LocalDate.parse(it.date).format(DateTimeFormatter.ofPattern("d MMMM EEEE", trLocale))
-                Text(
-                    if (it.hijri.isNotBlank()) "$dateText · ${it.hijri}" else dateText,
-                    color = cs.onPrimary.copy(alpha = 0.85f),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth().padding(start = 28.dp),
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            val ringColor = cs.onPrimary
-            val animated by animateFloatAsState(progress, label = "ring")
-            Box(Modifier.size(210.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 14.dp.toPx()
-                    val inset = stroke / 2
-                    val arcSize = Size(size.width - stroke, size.height - stroke)
-                    drawArc(
-                        color = ringColor.copy(alpha = 0.22f), startAngle = 0f, sweepAngle = 360f, useCenter = false,
-                        topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke),
-                    )
-                    drawArc(
-                        color = ringColor, startAngle = -90f, sweepAngle = 360f * animated, useCenter = false,
-                        topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        nextLabel?.let { "$it vaktine" } ?: "Vakitler yükleniyor",
-                        color = cs.onPrimary.copy(alpha = 0.9f),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        remaining?.let(::formatDuration) ?: "--:--:--",
-                        color = cs.onPrimary,
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    nextTime?.let {
-                        Text(it, color = cs.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.titleMedium)
-                    }
-                }
+        // Dekoratif ay / güneş parıltısı
+        Canvas(Modifier.matchParentSize()) {
+            val c = Offset(size.width * 0.82f, size.height * 0.22f)
+            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), c, size.width * 0.45f), radius = size.width * 0.45f, center = c)
+            drawCircle(Color.White.copy(alpha = 0.10f), radius = size.width * 0.09f, center = c)
+            for (i in 0 until 14) {
+                val x = (i * 73 % 100) / 100f * size.width
+                val y = (i * 37 % 60) / 100f * size.height
+                drawCircle(Color.White.copy(alpha = if (current == Vakit.YATSI || current == null || current == Vakit.IMSAK) 0.5f else 0.0f), radius = if (i % 3 == 0) 2.2f else 1.3f, center = Offset(x, y))
             }
         }
-    }
-}
-
-@Composable
-private fun RamadanCard(today: PrayerDay, days: List<PrayerDay>, now: ZonedDateTime) {
-    val iftar = today.at(Vakit.AKSAM)
-    val (label, target) = if (now.isBefore(iftar)) {
-        "İftara kalan" to iftar
-    } else {
-        val tomorrow = days.firstOrNull { it.date > today.date }
-        "Sahura (imsak) kalan" to tomorrow?.at(Vakit.IMSAK)
-    }
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Ramazan", style = MaterialTheme.typography.labelLarge)
-                Text(label, style = MaterialTheme.typography.titleMedium)
+        Column(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 48.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(white.copy(alpha = 0.16f)).clickable(onClick = onLocation)
+                        .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.LocationOn, null, tint = white, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(place, color = white, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Icon(Icons.Default.KeyboardArrowDown, null, tint = white.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Salahly", color = white.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
+            Spacer(Modifier.height(28.dp))
             Text(
-                target?.let { formatDuration(Duration.between(now, it).coerceAtLeast(Duration.ZERO)) } ?: "--:--",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                nextVakit?.let { "${it.label} vaktine" } ?: "Vakitler yükleniyor",
+                color = white.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.titleMedium,
             )
+            Text(
+                remaining?.let(::formatDuration) ?: "--:--:--",
+                color = white,
+                style = CountdownStyle,
+            )
+            if (nextTime != null) {
+                Text("Vakit girişi $nextTime", color = white.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
+            }
+            Spacer(Modifier.height(18.dp))
+            // İki vakit arası ilerleme çizgisi
+            val p by animateFloatAsState(progress, label = "progress")
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(white.copy(alpha = 0.22f))) {
+                Box(Modifier.fillMaxWidth(p).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Brand.GoldLight))
+            }
+            Spacer(Modifier.height(16.dp))
+            day?.let {
+                val dateText = LocalDate.parse(it.date).format(DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", trLocale))
+                Text(dateText, color = white, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                if (it.hijri.isNotBlank()) Text(it.hijri, color = white.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
@@ -313,62 +269,151 @@ private fun VakitRow(
     onPrayedChange: (Boolean) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val bg = if (isCurrent) cs.primaryContainer else Color.Transparent
+    val bg by animateColorAsState(if (isCurrent) cs.primaryContainer else Color.Transparent, label = "rowbg")
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(bg)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(10.dp).clip(CircleShape).background(
-                when {
-                    isCurrent -> cs.primary
-                    isNext -> cs.tertiary
-                    else -> cs.outlineVariant
-                }
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(vakit.tint().copy(alpha = if (isCurrent) 1f else 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(vakit.icon()), null,
+                tint = if (isCurrent) Color.White else vakit.tint(),
+                modifier = Modifier.size(22.dp),
             )
-        )
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                vakit.label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            )
-            when {
-                vakit == Vakit.IMSAK -> Text("Sabah namazı", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                isNext -> Text("Sıradaki", style = MaterialTheme.typography.bodySmall, color = cs.tertiary)
+            Text(vakit.label, style = MaterialTheme.typography.titleMedium, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium)
+            val sub = when {
+                isCurrent -> "Şu anki vakit"
+                isNext -> "Sıradaki"
+                vakit == Vakit.IMSAK -> "Sabah namazı"
+                !vakit.isPrayer -> "Kerahat başlar"
+                else -> null
             }
-        }
-        Text(time, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.width(12.dp))
-        if (vakit.isPrayer) {
-            FilledIconToggleButton(
-                checked = prayed,
-                onCheckedChange = onPrayedChange,
-                enabled = entered || prayed,
-                colors = IconButtonDefaults.filledIconToggleButtonColors(
-                    containerColor = cs.surfaceVariant,
-                    checkedContainerColor = cs.primary,
-                ),
-            ) {
-                Icon(
-                    Icons.Default.Check,
-                    contentDescription = "Kıldım",
-                    tint = if (prayed) cs.onPrimary else cs.onSurfaceVariant.copy(alpha = if (entered) 0.7f else 0.3f),
+            sub?.let {
+                Text(
+                    it, style = MaterialTheme.typography.bodySmall,
+                    color = if (isCurrent || isNext) cs.primary else cs.onSurfaceVariant,
                 )
             }
+        }
+        Text(
+            time,
+            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+        )
+        Spacer(Modifier.width(12.dp))
+        if (vakit.isPrayer) {
+            PrayedButton(prayed = prayed, enabled = entered || prayed, onChange = onPrayedChange)
         } else {
-            Spacer(Modifier.size(40.dp))
+            Spacer(Modifier.size(32.dp))
         }
     }
 }
 
-/** Bildirim / exact alarm izni eksikse ana ekranda uyarı gösterir. */
+@Composable
+private fun PrayedButton(prayed: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val fill by animateColorAsState(if (prayed) cs.primary else Color.Transparent, label = "pb")
+    Box(
+        Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .border(2.dp, if (prayed) cs.primary else cs.outline.copy(alpha = if (enabled) 1f else 0.4f), CircleShape)
+            .clickable(enabled = enabled) { onChange(!prayed) },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (prayed) Icon(Icons.Default.Check, contentDescription = "Kıldım", tint = cs.onPrimary, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun DayProgress(count: Int) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.secondaryContainer).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+            val p by animateFloatAsState(count / 5f, label = "ring")
+            val track = cs.onSecondaryContainer.copy(alpha = 0.15f)
+            val bar = cs.secondary
+            Canvas(Modifier.fillMaxSize()) {
+                val st = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx(), cap = StrokeCap.Round)
+                drawArc(track, 0f, 360f, false, style = st)
+                drawArc(bar, -90f, 360f * p, false, style = st)
+            }
+            Text("$count", fontWeight = FontWeight.Bold, color = cs.onSecondaryContainer)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(
+                when (count) {
+                    5 -> "Allah kabul etsin"
+                    0 -> "Bugün henüz işaretleme yok"
+                    else -> "Güzel gidiyorsun"
+                },
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSecondaryContainer,
+            )
+            Text(
+                if (count == 5) "Bugünün tüm vakitleri tamam." else "Kıldığın vakitleri yuvarlağa dokunarak işaretle.",
+                style = MaterialTheme.typography.bodySmall, color = cs.onSecondaryContainer.copy(alpha = 0.8f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RamadanCard(today: PrayerDay, days: List<PrayerDay>, now: ZonedDateTime) {
+    val iftar = today.at(Vakit.AKSAM)
+    val (label, target) = if (now.isBefore(iftar)) {
+        "İftara kalan" to iftar
+    } else {
+        "Sahura (imsak) kalan" to days.firstOrNull { it.date > today.date }?.at(Vakit.IMSAK)
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF3B2470), Color(0xFFB0567A))))
+            .padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Ramazan", style = MaterialTheme.typography.labelLarge, color = Brand.GoldLight)
+            Text(label, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        }
+        Text(
+            target?.let { formatDuration(Duration.between(now, it).coerceAtLeast(Duration.ZERO)) } ?: "--:--",
+            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+fun Notice(text: String, action: String?, onAction: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.errorContainer).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.Warning, null, tint = cs.onErrorContainer, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = cs.onErrorContainer, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+        action?.let { TextButton(onClick = onAction) { Text(it, textAlign = TextAlign.End) } }
+    }
+}
+
+/** Bildirim / exact alarm izni eksikse ana ekranda kısa bir uyarı gösterir. */
 @Composable
 private fun PermissionBanner(onSettings: () -> Unit) {
     val context = LocalContext.current
@@ -382,30 +427,15 @@ private fun PermissionBanner(onSettings: () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val t = tick
     val notif = Permissions.notificationsGranted(context)
     val exact = Permissions.exactAlarmGranted(context)
-    if (notif && exact) return
-
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Bildirimlerin zamanında gelmesi için izin gerekiyor", fontWeight = FontWeight.SemiBold)
-            if (!notif) {
-                Button(onClick = {
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        context.startActivity(Permissions.notificationSettings(context))
-                    }
-                }) { Text("Bildirim iznini ver") }
-            }
-            if (!exact) {
-                Button(onClick = { context.startActivity(Permissions.exactAlarmSettings(context)) }) {
-                    Text("Tam zamanlı alarma izin ver")
-                }
-            }
-            OutlinedButton(onClick = onSettings) { Text("Tüm ayarlar") }
+    when {
+        !notif -> Notice("Vakit bildirimleri için izin gerekiyor.", "İzin ver") {
+            if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else context.startActivity(Permissions.notificationSettings(context))
         }
+        !exact -> Notice("Bildirimlerin tam vaktinde gelmesi için alarm izni verin.", "Aç") {
+            context.startActivity(Permissions.exactAlarmSettings(context))
+        }
+        else -> Unit
     }
 }
 
@@ -413,3 +443,4 @@ fun formatDuration(d: Duration): String {
     val total = d.seconds
     return "%02d:%02d:%02d".format(total / 3600, (total % 3600) / 60, total % 60)
 }
+
