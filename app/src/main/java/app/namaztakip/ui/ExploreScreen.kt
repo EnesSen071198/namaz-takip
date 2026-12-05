@@ -46,7 +46,7 @@ enum class ExploreSection(val title: String, val emoji: String, val colors: List
     ESMA("Esmâ-ül Hüsnâ", "✨", listOf(0xFF1B6B4F, 0xFF0B2E22)),
     NAFILE("Nafile Vakitleri", "🌅", listOf(0xFFB8860B, 0xFF6B4A0B)),
     DAILY("Ayet, Hadis, Dua", "📖", listOf(0xFF2E5E8C, 0xFF16304A)),
-    MOSQUE("Günün Camii", "🕌", listOf(0xFF7A3E6E, 0xFF3B1C35)),
+    MOSQUE("Camiler", "🕌", listOf(0xFF7A3E6E, 0xFF3B1C35)),
     QUIZ("Bilgi Yarışması", "🏆", listOf(0xFFC0563A, 0xFF6B2A18)),
     FIKIH("Namaz Rehberi", "🧎", listOf(0xFF3F6E3A, 0xFF1D3A1A)),
 }
@@ -88,7 +88,7 @@ fun ExploreScreen(vm: MainViewModel) {
         items(ExploreSection.entries) { s ->
             val subtitle = when (s) {
                 ExploreSection.ESMA -> EsmaulHusna.forDate().name
-                ExploreSection.MOSQUE -> Mosques.forDate().name
+                ExploreSection.MOSQUE -> "${Mosques.list.size} cami, fotoğraflı"
                 ExploreSection.NAFILE -> "İşrak, Kuşluk, Evvâbîn, Teheccüd"
                 ExploreSection.DAILY -> "Günün metinleri"
                 ExploreSection.QUIZ -> "5 kategori, çoktan seçmeli"

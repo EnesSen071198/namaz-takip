@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
             if (city != null && district != null) vm.selectById(city, district)
         }
         val startTab = intent?.getStringExtra("tab")?.let { t -> Tab.entries.firstOrNull { it.name == t } }
+        intent?.getStringExtra("section")?.let { s -> vm.exploreSection.value = ExploreSection.entries.firstOrNull { it.name == s } }
         setContent { AppTheme { App(vm, startTab ?: Tab.TIMES) } }
     }
 

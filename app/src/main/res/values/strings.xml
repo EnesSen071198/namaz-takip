@@ -3,5 +3,13 @@
     <string name="widget_next">Sıradaki vakit</string>
     <string name="widget_times">Günün vakitleri</string>
     <string name="widget_next_desc">Sıradaki namaza kalan süre</string>
+    <string name="widget_esma">Esmâ-ül Hüsnâ</string>
+    <string name="widget_esma_desc">Günün ismi, Arapçası ve anlamı</string>
+    <string name="widget_daily">Ayet, Hadis, Dua</string>
+    <string name="widget_daily_desc">Günün metni; dokununca sıradakine geçer</string>
+    <string name="widget_track">Namaz takibi</string>
+    <string name="widget_track_desc">Bugün kılınan vakitler ve seri</string>
+    <string name="widget_mosque">Günün camii</string>
+    <string name="widget_mosque_desc">Her gün farklı bir caminin fotoğrafı</string>
     <string name="widget_times_desc">5 vakit ve geri sayım</string>
 </resources>

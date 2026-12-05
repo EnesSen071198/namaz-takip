@@ -79,10 +79,17 @@ object PinnedNotification {
             .setCustomBigContentView(big)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setOngoing(true)
+            // Android 14+ sabit bildirimleri kaydırarak kapatmaya izin veriyor: kapatılınca hemen geri koy.
+            .setDeleteIntent(
+                PendingIntent.getBroadcast(
+                    context, 901, Intent(context, PinnedRepostReceiver::class.java),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+            )
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setShowWhen(false)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(ContextCompat.getColor(context, R.color.notif_accent))

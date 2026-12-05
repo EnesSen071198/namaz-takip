@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
@@ -49,9 +52,24 @@ import java.time.format.DateTimeFormatter
 private val hm = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
+private fun Grid2(content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+private val nafileEmoji = listOf("🌄", "☀️", "🌇", "🌙", "✨", "🕯️")
+
+@Composable
 fun NafileScreen(vm: MainViewModel) {
     val days by vm.days.collectAsState()
     val now by vm.now.collectAsState()
+    var open by rememberSaveable { mutableIntStateOf(-1) }
     val today = days.firstOrNull { it.date == LocalDate.now().toString() }
     if (today == null) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -62,37 +80,21 @@ fun NafileScreen(vm: MainViewModel) {
     val tomorrow = days.firstOrNull { it.date > today.date }
     val times = Nafile.times(today, tomorrow)
     val kerahat = Nafile.kerahat(today)
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(times) { t ->
+    Grid2 {
+        items(times.size) { i ->
+            val t = times[i]
             val active = !now.isBefore(t.start) && now.isBefore(t.end)
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                ),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(t.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(t.rekat, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Text(
-                            "${t.start.format(hm)} – ${t.end.format(hm)}",
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    if (active) Text("Şu an vakti", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.height(6.dp))
-                    Text(t.info, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            GridTile(
+                title = t.name,
+                subtitle = "${t.start.format(hm)} – ${t.end.format(hm)}\n${t.rekat}",
+                colors = TilePalette.of(i + 1),
+                height = 150.dp,
+                badge = if (active) "Şu an" else null,
+                highlighted = active,
+                top = { TileEmoji(nafileEmoji[i % nafileEmoji.size]) },
+            ) { open = i }
         }
-        item {
+        item(span = { GridItemSpan(2) }) {
             Card(
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -114,35 +116,35 @@ fun NafileScreen(vm: MainViewModel) {
             }
         }
     }
+    times.getOrNull(open)?.let { t ->
+        DetailSheet(t.name, onDismiss = { open = -1 }) {
+            Text("${t.start.format(hm)} – ${t.end.format(hm)}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(t.rekat, style = MaterialTheme.typography.labelLarge)
+            Text(t.info, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
 }
+
+private val dailyEmoji = mapOf(DailyKind.AYET to "📖", DailyKind.HADIS to "🕋", DailyKind.DUA to "🤲")
 
 @Composable
 fun DailyScreen() {
     val context = LocalContext.current
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(DailyKind.entries) { kind ->
+    var open by rememberSaveable { mutableStateOf<DailyKind?>(null) }
+    Grid2 {
+        items(DailyKind.entries.size, span = { i -> GridItemSpan(if (i == 0) 2 else 1) }) { i ->
+            val kind = DailyKind.entries[i]
             val item = DailyContent.forDate(kind)
-            Card(shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(kind.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = {
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, "${item.text}\n(${item.source})\n\nSalahly")
-                            context.startActivity(Intent.createChooser(send, "Paylaş"))
-                        }) { Icon(Icons.Default.Share, contentDescription = "Paylaş") }
-                    }
-                    Text("“${item.text}”", style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
-                    Spacer(Modifier.height(6.dp))
-                    Text(item.source, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                }
-            }
+            GridTile(
+                title = kind.title,
+                subtitle = "“${item.text}”",
+                colors = TilePalette.of(i + 1),
+                height = 170.dp,
+                badge = item.source.substringBefore(",").take(18),
+                top = { TileEmoji(dailyEmoji[kind] ?: "📖") },
+            ) { open = kind }
         }
-        item {
+        item(span = { GridItemSpan(2) }) {
             Text(
                 "Metinler her gün değişir. Ayet ve dua mealleri Diyanet İşleri Başkanlığı meali esas alınarak verilmiştir.",
                 style = MaterialTheme.typography.bodySmall,
@@ -150,48 +152,52 @@ fun DailyScreen() {
             )
         }
     }
+    open?.let { kind ->
+        val item = DailyContent.forDate(kind)
+        DetailSheet(kind.title, onDismiss = { open = null }) {
+            Text("“${item.text}”", style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
+            Text(item.source, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, "${item.text}\n(${item.source})\n\nSalahly")
+                    context.startActivity(Intent.createChooser(send, "Paylaş"))
+                }) { Icon(Icons.Default.Share, contentDescription = "Paylaş") }
+            }
+        }
+    }
 }
 
 @Composable
 fun FikihScreen() {
     var open by rememberSaveable { mutableIntStateOf(-1) }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Grid2 {
         items(Fikih.sections.size) { i ->
             val s = Fikih.sections[i]
-            Card(shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { open = if (open == i) -1 else i }.padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(s.emoji, style = MaterialTheme.typography.titleLarge)
-                        Spacer(Modifier.width(12.dp))
-                        Text(s.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(if (open == i) "−" else "+", style = MaterialTheme.typography.titleLarge)
-                    }
-                    AnimatedVisibility(open == i) {
-                        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(s.intro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            s.items.forEachIndexed { j, (title, body) ->
-                                if (j > 0) HorizontalDivider()
-                                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                Text(body, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-                }
-            }
+            GridTile(
+                title = s.title,
+                subtitle = "${s.items.size} başlık",
+                colors = TilePalette.of(i),
+                top = { TileEmoji(s.emoji) },
+            ) { open = i }
         }
-        item {
+        item(span = { GridItemSpan(2) }) {
             Text(
                 "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
+        }
+    }
+    Fikih.sections.getOrNull(open)?.let { s ->
+        DetailSheet("${s.emoji}  ${s.title}", onDismiss = { open = -1 }) {
+            Text(s.intro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            s.items.forEachIndexed { j, (title, body) ->
+                if (j > 0) HorizontalDivider()
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(body, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

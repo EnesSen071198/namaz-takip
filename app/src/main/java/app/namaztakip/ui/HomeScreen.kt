@@ -519,23 +519,12 @@ private fun QuickActions(onNavigate: (Tab, ExploreSection?) -> Unit) {
 
 @Composable
 private fun MosqueOfDay(onClick: () -> Unit) {
-    val context = LocalContext.current
     val m = remember { app.namaztakip.content.Mosques.forDate() }
-    var url by remember { mutableStateOf<String?>(null) }
-    androidx.compose.runtime.LaunchedEffect(m) { url = photoUrl(context, m) }
     Box(
         Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF7A3E6E), Color(0xFF1B6B4F))))
             .clickable(onClick = onClick),
     ) {
-        url?.let {
-            coil.compose.AsyncImage(
-                model = coil.request.ImageRequest.Builder(context).data(it).addHeader("User-Agent", UA).crossfade(true).build(),
-                contentDescription = m.name,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
-            )
-        }
+        MosquePhoto(m, Modifier.matchParentSize())
         Box(
             Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000))))

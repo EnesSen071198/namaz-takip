@@ -46,6 +46,7 @@
 
         <receiver android:name=".alarm.AlarmReceiver" android:exported="false" />
         <receiver android:name=".alarm.AlarmActionReceiver" android:exported="false" />
+        <receiver android:name=".alarm.PinnedRepostReceiver" android:exported="false" />
         <receiver android:name=".alarm.PrayedReceiver" android:exported="false" />
         <receiver android:name=".alarm.BootReceiver" android:exported="true">
             <intent-filter>
@@ -81,5 +82,53 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_times_info" />
         </receiver>
+        <receiver
+            android:name=".widget.EsmaWidget"
+            android:exported="false"
+            android:label="@string/widget_esma">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_esma_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DailyWidget"
+            android:exported="false"
+            android:label="@string/widget_daily">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TrackWidget"
+            android:exported="false"
+            android:label="@string/widget_track">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_track_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.MosqueWidget"
+            android:exported="false"
+            android:label="@string/widget_mosque">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_mosque_info" />
+        </receiver>
+
     </application>
 </manifest>

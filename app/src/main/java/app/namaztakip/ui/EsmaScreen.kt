@@ -12,8 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -61,37 +65,44 @@ fun EsmaHero(e: Esma, modifier: Modifier = Modifier) {
 @Composable
 fun EsmaScreen() {
     var query by rememberSaveable { mutableStateOf("") }
+    var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    val today = remember { EsmaulHusna.forDate() }
     val q = LocationFinder.norm(query)
     val list = EsmaulHusna.list.filter { q.isEmpty() || LocationFinder.norm(it.name).contains(q) || LocationFinder.norm(it.meaning).contains(q) }
-    LazyColumn(
-        Modifier.fillMaxSize(),
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { EsmaHero(EsmaulHusna.forDate()) }
-        item {
+        item(span = { GridItemSpan(2) }) { EsmaHero(today, Modifier.clickable { open = today.no }) }
+        item(span = { GridItemSpan(2) }) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { Text("İsim veya anlam ara") },
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         items(list, key = { it.no }) { e ->
-            Card(shape = RoundedCornerShape(20.dp)) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(e.no.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(e.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(e.meaning, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(e.arabic, fontSize = 22.sp, color = MaterialTheme.colorScheme.primary)
-                }
-            }
+            GridTile(
+                title = e.name,
+                subtitle = e.meaning,
+                colors = TilePalette.of(e.no),
+                height = 150.dp,
+                badge = e.no.toString(),
+                highlighted = e.no == today.no,
+                top = { Text(e.arabic, fontSize = 26.sp, color = Color.White) },
+            ) { open = e.no }
+        }
+    }
+    open?.let { no ->
+        val e = EsmaulHusna.list.first { it.no == no }
+        DetailSheet(e.name, onDismiss = { open = null }) {
+            Text(e.arabic, fontSize = 48.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text("${e.no}. isim", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(e.meaning, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

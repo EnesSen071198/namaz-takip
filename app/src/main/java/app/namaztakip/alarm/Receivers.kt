@@ -111,3 +111,10 @@ class BootReceiver : BroadcastReceiver() {
         }
     }
 }
+
+/** Sabit vakit bildirimi kaydırılıp kapatılınca yeniden gösterir (ayar açıksa). */
+class PinnedRepostReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        launchAsync { PinnedNotification.update(context) }
+    }
+}

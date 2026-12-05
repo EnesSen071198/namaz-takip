@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,21 +74,30 @@ fun QuizScreen() {
 
     val r = round
     if (r == null) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
+            item(span = { GridItemSpan(2) }) {
                 Text(
                     "Bir kategori seç, $ROUND soruluk turda bilgini sına.",
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            item { CategoryRow("🎲", "Karışık", QuizBank.all.size, prefs.getInt(bestKey(null), -1)) { start(null) } }
-            items(QuizCategory.entries) { c ->
-                CategoryRow(c.emoji, c.label, QuizBank.of(c).size, prefs.getInt(bestKey(c), -1)) { start(c) }
+            item(span = { GridItemSpan(2) }) {
+                val best = prefs.getInt(bestKey(null), -1)
+                GridTile("Karışık", "${QuizBank.all.size} soru · tüm kategoriler", TilePalette.of(6), height = 120.dp,
+                    badge = if (best >= 0) "En iyi $best/$ROUND" else null, top = { TileEmoji("🎲") }) { start(null) }
+            }
+            items(QuizCategory.entries.size) { i ->
+                val c = QuizCategory.entries[i]
+                val best = prefs.getInt(bestKey(c), -1)
+                GridTile(c.label, "${QuizBank.of(c).size} soru", TilePalette.of(i), badge = if (best >= 0) "$best/$ROUND" else null,
+                    top = { TileEmoji(c.emoji) }) { start(c) }
             }
         }
         return
