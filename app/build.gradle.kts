@@ -8,14 +8,14 @@ plugins {
 
 android {
     namespace = "app.namaztakip"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.namaztakip"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 9
-        versionName = "0.9.0"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "1.0.0"
     }
 
     signingConfigs {
@@ -33,8 +33,8 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            // Play için: AAB imzasız derlenir, yükleme anahtarıyla (upload key) ayrıca imzalanır.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

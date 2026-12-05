@@ -21,6 +21,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
+      - name: Build release bundle (AAB, imzasız)
+        run: ./gradlew bundleRelease --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Salahly-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk Salahly.apk
       - uses: actions/upload-artifact@v4
