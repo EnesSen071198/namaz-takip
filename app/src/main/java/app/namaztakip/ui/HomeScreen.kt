@@ -139,7 +139,13 @@ fun HomeScreen(
 
                 if (today == null && next == null) {
                     Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        if (loading || error == null) CircularProgressIndicator()
+                        if (loading || error == null) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator()
+                                Spacer(Modifier.height(12.dp))
+                                Text("Vakitler indiriliyor…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
                     return@Column
                 }

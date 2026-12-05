@@ -170,17 +170,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun pickDistrict(district: District, onDone: () -> Unit) {
         val city = selectedCity.value ?: return
         viewModelScope.launch {
+            // Konumu kaydet ve hemen ana sayfaya geç; vakitler arka planda iner.
+            repo.settings.setLocation(city, district)
+            error.value = null
+            onDone()
             loading.value = true
-            val r = repo.selectLocation(city, district)
+            val r = repo.refresh(force = true)
             loading.value = false
-            if (r.isSuccess) {
-                error.value = null
-                AlarmScheduler.scheduleAll(getApplication())
-                WidgetUpdater.updateAll(getApplication())
-                onDone()
-            } else {
+            if (r.isFailure && days.value.isEmpty()) {
                 error.value = "Vakitler indirilemedi. İnternet bağlantınızı kontrol edin."
             }
+            AlarmScheduler.scheduleAll(getApplication())
+            WidgetUpdater.updateAll(getApplication())
         }
     }
 

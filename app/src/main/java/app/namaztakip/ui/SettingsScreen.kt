@@ -209,6 +209,13 @@ private fun PermissionRow(label: String, granted: Boolean, onFix: () -> Unit) {
 
 @Composable
 private fun PinnedCard(pinned: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onChange(true) }
+    val change: (Boolean) -> Unit = { on ->
+        if (on && Build.VERSION.SDK_INT >= 33 && !Permissions.notificationsGranted(context)) {
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else onChange(on)
+    }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -218,7 +225,7 @@ private fun PinnedCard(pinned: Boolean, onChange: (Boolean) -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Switch(checked = pinned, onCheckedChange = onChange)
+            Switch(checked = pinned && Permissions.notificationsGranted(context), onCheckedChange = change)
         }
     }
 }

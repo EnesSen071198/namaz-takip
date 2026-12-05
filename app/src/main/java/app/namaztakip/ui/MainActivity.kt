@@ -1,6 +1,9 @@
 package app.namaztakip.ui
 
+import android.Manifest
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -36,6 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -96,9 +102,24 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
 
     BackHandler(enabled = tab != Tab.TIMES) { tab = Tab.TIMES }
 
+    // Konum seçildikten sonra bildirim iznini bir kez iste: sabit vakit bildirimi izin olmadan görünmez.
+    val context = LocalContext.current
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.onResume() }
+    LaunchedEffect(s.hasLocation) {
+        if (!s.hasLocation || Build.VERSION.SDK_INT < 33) return@LaunchedEffect
+        val prefs = context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE)
+        if (!Permissions.notificationsGranted(context) && !prefs.getBoolean("asked_notif", false)) {
+            prefs.edit().putBoolean("asked_notif", true).apply()
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     Scaffold(
         bottomBar = {
             NavigationBar(
+                modifier = Modifier
+                    .shadow(16.dp, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 tonalElevation = 0.dp,
             ) {
