@@ -165,6 +165,7 @@ fun HomeScreen(
                 }
             }
             item { DailyCard() }
+            item { EsmaHero(app.namaztakip.content.EsmaulHusna.forDate()) }
             item {
                 val count = Vakit.prayers.count { it in prayed }
                 Card(shape = RoundedCornerShape(24.dp)) {

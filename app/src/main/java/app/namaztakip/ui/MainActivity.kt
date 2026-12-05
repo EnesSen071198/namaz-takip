@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 enum class Tab(val label: String, val icon: ImageVector) {
     TIMES("Vakitler", Icons.Default.Home),
     TRACK("Takip", Icons.Default.DateRange),
+    EXPLORE("Keşfet", Icons.Default.Star),
     QIBLA("Kıble", Icons.Default.Place),
     SETTINGS("Ayarlar", Icons.Default.Settings),
 }
@@ -113,7 +115,7 @@ fun App(vm: MainViewModel) {
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
+                        label = { Text(t.label, maxLines = 1) },
                     )
                 }
             }
@@ -123,6 +125,7 @@ fun App(vm: MainViewModel) {
             when (tab) {
                 Tab.TIMES -> HomeScreen(vm, s, onLocation = { choosingLocation = true }, onSettings = { tab = Tab.SETTINGS })
                 Tab.TRACK -> TrackingScreen(vm)
+                Tab.EXPLORE -> ExploreScreen(vm)
                 Tab.QIBLA -> QiblaScreen()
                 Tab.SETTINGS -> SettingsScreen(vm, s, onLocation = { choosingLocation = true })
             }
