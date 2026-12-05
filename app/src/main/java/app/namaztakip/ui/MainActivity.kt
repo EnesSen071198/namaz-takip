@@ -89,6 +89,15 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
     }
     val s = settings ?: return
 
+    // Renkli başlıklı ekranlarda (konum, ana sayfa) durum çubuğu simgeleri beyaz olsun.
+    val view = androidx.compose.ui.platform.LocalView.current
+    val dark = isSystemInDarkTheme()
+    androidx.compose.runtime.SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        val lightIcons = choosingLocation || tab == Tab.TIMES || dark
+        androidx.core.view.WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !lightIcons
+    }
+
     if (choosingLocation) {
         BackHandler(enabled = s.hasLocation) { choosingLocation = false }
         LocationScreen(
