@@ -26,6 +26,14 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Play yükleme anahtarı: CI'da UPLOAD_KEYSTORE_B64 / UPLOAD_KEY_PASSWORD secret'larından gelir.
+        val uploadStore = System.getenv("UPLOAD_KEYSTORE_FILE")
+        if (uploadStore != null) create("upload") {
+            storeFile = file(uploadStore)
+            storePassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            keyAlias = "salahly-upload"
+            keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -35,6 +43,7 @@ android {
         release {
             // Play için: AAB imzasız derlenir, yükleme anahtarıyla (upload key) ayrıca imzalanır.
             isMinifyEnabled = false
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
 
