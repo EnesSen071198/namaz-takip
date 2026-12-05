@@ -118,6 +118,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val districts = MutableStateFlow<List<District>>(emptyList())
     val selectedCity = MutableStateFlow<City?>(null)
     val gpsStatus = MutableStateFlow<String?>(null)
+    val exploreSection = MutableStateFlow<ExploreSection?>(null)
+    /** Listeden seçilen ama henüz onaylanmamış ilçe ("Devam et" ile kaydedilir). */
+    val chosenDistrict = MutableStateFlow<District?>(null)
 
     fun onResume() {
         viewModelScope.launch {
@@ -143,14 +146,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun pickCity(city: City?) {
         selectedCity.value = city
         districts.value = emptyList()
+        chosenDistrict.value = null
         if (city == null) return
         viewModelScope.launch {
             loading.value = true
             runCatching { repo.districts(city.id) }
-                .onSuccess { districts.value = it; error.value = null }
+                .onSuccess { list ->
+                    districts.value = list
+                    error.value = null
+                    // Merkez ilçe (il ile aynı adlı) ya da tek ilçe varsa hazır seçili gelsin.
+                    chosenDistrict.value = list.singleOrNull()
+                        ?: list.firstOrNull { LocationFinder.norm(it.name) == LocationFinder.norm(city.name) }
+                }
                 .onFailure { error.value = "İlçe listesi alınamadı." }
             loading.value = false
         }
+    }
+
+    fun confirmLocation(onDone: () -> Unit) {
+        chosenDistrict.value?.let { pickDistrict(it, onDone) }
     }
 
     fun pickDistrict(district: District, onDone: () -> Unit) {
@@ -171,7 +185,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Konum izni verildikten sonra çağrılır. */
-    fun detectLocation(onDone: () -> Unit) {
+    fun detectLocation() {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
             gpsStatus.value = "Konum alınıyor…"
@@ -201,8 +215,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 gpsStatus.value = "${city.name} bulundu, ilçenizi seçin."
                 return@launch
             }
-            gpsStatus.value = null
-            pickDistrict(district, onDone)
+            gpsStatus.value = "Konumunuz bulundu. Doğruysa Devam et'e dokunun."
+            chosenDistrict.value = district
         }
     }
 

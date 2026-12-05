@@ -122,7 +122,12 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
     ) { padding ->
         Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
             when (tab) {
-                Tab.TIMES -> HomeScreen(vm, s, onLocation = { choosingLocation = true }, onSettings = { tab = Tab.SETTINGS })
+                Tab.TIMES -> HomeScreen(
+                    vm, s,
+                    onLocation = { choosingLocation = true },
+                    onSettings = { tab = Tab.SETTINGS },
+                    onNavigate = { t, section -> vm.exploreSection.value = section; tab = t },
+                )
                 Tab.TRACK -> TrackingScreen(vm)
                 Tab.EXPLORE -> ExploreScreen(vm)
                 Tab.QIBLA -> QiblaScreen()

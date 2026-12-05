@@ -57,10 +57,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-private const val UA = "Salahly/0.4 (Android prayer app; open source)"
+internal const val UA = "Salahly/0.4 (Android prayer app; open source)"
 
 /** Vikipedi özet servisinden caminin serbest lisanslı fotoğraf adresini bulur, cihazda önbellekler. */
-private suspend fun photoUrl(context: Context, m: Mosque): String? {
+internal suspend fun photoUrl(context: Context, m: Mosque): String? {
     val prefs = context.getSharedPreferences("mosque_photos", Context.MODE_PRIVATE)
     prefs.getString(m.wiki, null)?.let { return it.ifEmpty { null } }
     return withContext(Dispatchers.IO) {

@@ -29,11 +29,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,7 +85,10 @@ fun HomeScreen(
     settings: AppSettings,
     onLocation: () -> Unit,
     onSettings: () -> Unit,
+    onNavigate: (Tab, ExploreSection?) -> Unit = { _, _ -> },
 ) {
+    val history by vm.history.collectAsState()
+    val streak = remember(history) { computeStats(history).streak }
     val days by vm.days.collectAsState()
     val now by vm.now.collectAsState()
     val prayed by vm.prayedToday.collectAsState()
@@ -109,6 +115,8 @@ fun HomeScreen(
                     if (total > 0) (done / total).coerceIn(0f, 1f) else 0f
                 } else 0f,
                 onLocation = onLocation,
+                greeting = greeting(now),
+                streak = streak,
             )
         }
 
@@ -135,6 +143,8 @@ fun HomeScreen(
                     }
                     return@Column
                 }
+
+                QuickActions(onNavigate)
 
                 today?.let { day ->
                     if (day.hijri.contains("ramazan", ignoreCase = true)) RamadanCard(day, days, now)
@@ -164,6 +174,8 @@ fun HomeScreen(
                     DayProgress(count)
                 }
 
+                SectionHeader("Günün camii", trailing = "Tümü ›")
+                MosqueOfDay { onNavigate(Tab.EXPLORE, ExploreSection.MOSQUE) }
                 SectionHeader("Günün ismi")
                 EsmaHero(EsmaulHusna.forDate())
                 SectionHeader("Günün metni")
@@ -193,6 +205,8 @@ private fun Hero(
     remaining: Duration?,
     progress: Float,
     onLocation: () -> Unit,
+    greeting: String,
+    streak: Int,
 ) {
     val white = Color.White
     Box(
@@ -226,9 +240,18 @@ private fun Hero(
                     Icon(Icons.Default.KeyboardArrowDown, null, tint = white.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                Text("Salahly", color = white.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (streak > 0) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(50)).background(white.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) { Text("🔥 $streak gün", color = white, style = MaterialTheme.typography.labelLarge) }
+                } else {
+                    Text("Salahly", color = white.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(20.dp))
+            Text(greeting, color = white, style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(14.dp))
             Text(
                 nextVakit?.let { "${it.label} vaktine" } ?: "Vakitler yükleniyor",
                 color = white.copy(alpha = 0.85f),
@@ -400,7 +423,7 @@ private fun RamadanCard(today: PrayerDay, days: List<PrayerDay>, now: ZonedDateT
 }
 
 @Composable
-fun Notice(text: String, action: String?, onAction: () -> Unit) {
+fun Notice(text: String, action: String?, onClose: (() -> Unit)? = null, onAction: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.errorContainer).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -410,6 +433,11 @@ fun Notice(text: String, action: String?, onAction: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = cs.onErrorContainer, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         action?.let { TextButton(onClick = onAction) { Text(it, textAlign = TextAlign.End) } }
+        onClose?.let {
+            IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.Close, contentDescription = "Kapat", tint = cs.onErrorContainer, modifier = Modifier.size(18.dp))
+            }
+        }
     }
 }
 
@@ -425,14 +453,18 @@ private fun PermissionBanner(onSettings: () -> Unit) {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     @Suppress("UNUSED_VARIABLE") val t = tick
+    val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+    var dismissed by remember { mutableStateOf(prefs.getBoolean("perm_banner_dismissed", false)) }
+    if (dismissed) return
+    val close = { prefs.edit().putBoolean("perm_banner_dismissed", true).apply(); dismissed = true }
     val notif = Permissions.notificationsGranted(context)
     val exact = Permissions.exactAlarmGranted(context)
     when {
-        !notif -> Notice("Vakit bildirimleri için izin gerekiyor.", "İzin ver") {
+        !notif -> Notice("Vakit bildirimleri için izin gerekiyor. Ayarlar'dan da açabilirsin.", "İzin ver", onClose = close) {
             if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             else context.startActivity(Permissions.notificationSettings(context))
         }
-        !exact -> Notice("Bildirimlerin tam vaktinde gelmesi için alarm izni verin.", "Aç") {
+        !exact -> Notice("Bildirimlerin tam vaktinde gelmesi için alarm izni ver.", "Aç", onClose = close) {
             context.startActivity(Permissions.exactAlarmSettings(context))
         }
         else -> Unit
@@ -444,3 +476,69 @@ fun formatDuration(d: Duration): String {
     return "%02d:%02d:%02d".format(total / 3600, (total % 3600) / 60, total % 60)
 }
 
+
+private fun greeting(now: ZonedDateTime): String = when (now.hour) {
+    in 4..10 -> "Hayırlı sabahlar ☀️"
+    in 11..16 -> "Hayırlı günler"
+    in 17..20 -> "Hayırlı akşamlar 🌇"
+    else -> "Hayırlı geceler 🌙"
+}.let { if (now.dayOfWeek == java.time.DayOfWeek.FRIDAY) "Hayırlı Cumalar 🕌" else it }
+
+private data class QuickAction(val emoji: String, val label: String, val tab: Tab, val section: ExploreSection?)
+
+@Composable
+private fun QuickActions(onNavigate: (Tab, ExploreSection?) -> Unit) {
+    val items = listOf(
+        QuickAction("🧭", "Kıble", Tab.QIBLA, null),
+        QuickAction("🌅", "Nafile", Tab.EXPLORE, ExploreSection.NAFILE),
+        QuickAction("🏆", "Yarışma", Tab.EXPLORE, ExploreSection.QUIZ),
+        QuickAction("🧎", "Rehber", Tab.EXPLORE, ExploreSection.FIKIH),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.forEach { a ->
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { onNavigate(a.tab, a.section) }
+                    .padding(vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(a.emoji, fontSize = 26.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(a.label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MosqueOfDay(onClick: () -> Unit) {
+    val context = LocalContext.current
+    val m = remember { app.namaztakip.content.Mosques.forDate() }
+    var url by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(m) { url = photoUrl(context, m) }
+    Box(
+        Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF7A3E6E), Color(0xFF1B6B4F))))
+            .clickable(onClick = onClick),
+    ) {
+        url?.let {
+            coil.compose.AsyncImage(
+                model = coil.request.ImageRequest.Builder(context).data(it).addHeader("User-Agent", UA).crossfade(true).build(),
+                contentDescription = m.name,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        Box(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000))))
+                .padding(16.dp),
+        ) {
+            Column {
+                Text(m.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text("${m.city}, ${m.country} · ${m.year}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}

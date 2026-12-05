@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,17 +53,18 @@ enum class ExploreSection(val title: String, val emoji: String, val colors: List
 
 @Composable
 fun ExploreScreen(vm: MainViewModel) {
-    var section by rememberSaveable { mutableStateOf<ExploreSection?>(null) }
-    val current = section
+    val current by vm.exploreSection.collectAsState()
+    fun close() { vm.exploreSection.value = null }
     if (current != null) {
-        BackHandler { section = null }
+        BackHandler { close() }
+        val sec = current!!
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { section = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri") }
-                Text(current.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri") }
+                Text(sec.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.weight(1f)) {
-                when (current) {
+                when (sec) {
                     ExploreSection.ESMA -> EsmaScreen()
                     ExploreSection.NAFILE -> NafileScreen(vm)
                     ExploreSection.DAILY -> DailyScreen()
@@ -92,7 +94,7 @@ fun ExploreScreen(vm: MainViewModel) {
                 ExploreSection.QUIZ -> "5 kategori, çoktan seçmeli"
                 ExploreSection.FIKIH -> "Abdest ve namaz nasıl kılınır"
             }
-            CategoryTile(s, subtitle) { section = s }
+            CategoryTile(s, subtitle) { vm.exploreSection.value = s }
         }
     }
 }

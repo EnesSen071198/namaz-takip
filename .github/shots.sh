@@ -12,6 +12,12 @@ shot() { sleep "${2:-4}"; adb exec-out screencap -p > "shots/$1.png"; }
 # İlk açılış: konum ekranı
 adb shell am start -W -n $A
 shot 0-location 5
+adb shell input tap 540 730
+adb shell input text istanbul
+sleep 2
+adb shell input keyevent KEYCODE_BACK
+adb shell input tap 540 880
+shot 0b-district 4
 adb shell am force-stop $P
 adb shell am start -W -n $A --es demo_city 539 --es demo_district 9541
 sleep 15
