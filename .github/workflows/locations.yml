@@ -1,0 +1,45 @@
+name: Fetch locations
+
+# Şehir ve ilçe listelerini indirip uygulamaya gömer (ilk açılışta bekleme olmasın diye).
+on:
+  push:
+    paths: [.github/workflows/locations.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download cities and districts
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request, os
+          def get(path):
+              for attempt in range(5):
+                  try:
+                      req = urllib.request.Request("https://ezanvakti.emushaf.net" + path, headers={"User-Agent": "Salahly-build"})
+                      return json.load(urllib.request.urlopen(req, timeout=30))
+                  except Exception as e:
+                      print("retry", path, e); time.sleep(3 * (attempt + 1))
+              raise SystemExit("failed " + path)
+          cities = get("/sehirler/2")
+          districts = {}
+          for c in cities:
+              districts[c["SehirID"]] = get("/ilceler/" + c["SehirID"])
+              time.sleep(0.4)
+          os.makedirs("app/src/main/assets", exist_ok=True)
+          json.dump(cities, open("app/src/main/assets/cities.json", "w"), ensure_ascii=False)
+          json.dump(districts, open("app/src/main/assets/districts.json", "w"), ensure_ascii=False)
+          print(len(cities), "cities", sum(len(v) for v in districts.values()), "districts")
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898277+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets
+          git diff --cached --quiet || git commit -m "Şehir ve ilçe listelerini güncelle"
+          git push
