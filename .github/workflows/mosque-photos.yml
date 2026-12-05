@@ -40,10 +40,17 @@ jobs:
               path = os.path.join(out, re.sub(r'[^A-Za-z0-9]', '_', t) + ".jpg")
               if os.path.exists(path): ok += 1; continue
               raw = get("https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(t, safe=""))
-              if not raw: print("NO SUMMARY", t); continue
-              j = json.loads(raw)
+              j = json.loads(raw) if raw else {}
               thumb = (j.get("thumbnail") or {}).get("source")
               orig = (j.get("originalimage") or {}).get("source")
+              if not thumb and not orig:
+                  # Başlık tutmadıysa arama ile sayfanın ana görselini bul.
+                  q = urllib.parse.urlencode({"action": "query", "generator": "search", "gsrsearch": t.replace("_", " "),
+                      "gsrlimit": 3, "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": 960, "format": "json"})
+                  r = get("https://en.wikipedia.org/w/api.php?" + q)
+                  pages = sorted((json.loads(r) if r else {}).get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+                  thumb = next((p["thumbnail"]["source"] for p in pages if "thumbnail" in p), None)
+                  print("search", t, "->", thumb)
               cands = []
               if thumb: cands += [re.sub(r'/\d+px-', '/960px-', thumb), thumb]
               if orig: cands.append(orig)
