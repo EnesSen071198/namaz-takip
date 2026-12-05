@@ -196,7 +196,7 @@ private fun MosqueCard(m: Mosque, label: String?, height: androidx.compose.ui.un
             Column {
                 label?.let { Text(it, color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge) }
                 Text(m.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2)
-                Text("${m.city} · ${m.year.substringBefore(" ")}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                Text("${m.city} · ${m.year.substringBefore(" (").substringBefore(",")}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
         }
     }
