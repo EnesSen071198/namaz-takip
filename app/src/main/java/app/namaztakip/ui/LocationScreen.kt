@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -148,7 +149,10 @@ fun LocationScreen(vm: MainViewModel, canGoBack: Boolean, onBack: () -> Unit, on
                         ListRow(pretty(c.name), selected = false, chevron = true) { vm.pickCity(c) }
                     }
                 } else {
-                    items(districts.filter { q.isEmpty() || LocationFinder.norm(it.name).contains(q) }, key = { it.id }) { d ->
+                    // Seçili (merkez) ilçe listenin başında görünsün.
+                    val list = districts.filter { q.isEmpty() || LocationFinder.norm(it.name).contains(q) }
+                        .sortedByDescending { it.id == chosen?.id }
+                    items(list, key = { it.id }) { d ->
                         ListRow(pretty(d.name), selected = chosen?.id == d.id, chevron = false) { vm.chosenDistrict.value = d }
                     }
                 }
@@ -160,7 +164,7 @@ fun LocationScreen(vm: MainViewModel, canGoBack: Boolean, onBack: () -> Unit, on
             visible = selectedCity != null && chosen != null,
             enter = slideInVertically { it },
             exit = slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).imePadding(),
         ) {
             Surface(shadowElevation = 12.dp, color = cs.surfaceContainer, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
