@@ -202,7 +202,7 @@ private fun Hero(
     ) {
         // Dekoratif ay / güneş parıltısı
         Canvas(Modifier.matchParentSize()) {
-            val c = Offset(size.width * 0.82f, size.height * 0.22f)
+            val c = Offset(size.width * 0.88f, size.height * 0.48f)
             drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), c, size.width * 0.45f), radius = size.width * 0.45f, center = c)
             drawCircle(Color.White.copy(alpha = 0.10f), radius = size.width * 0.09f, center = c)
             for (i in 0 until 14) {

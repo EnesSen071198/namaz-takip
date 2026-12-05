@@ -144,7 +144,7 @@ private fun WeekCard(stats: Stats) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             Box(
                                 Modifier.size(18.dp).clip(CircleShape)
-                                    .background(if (v in set) cs.primary else cs.surfaceVariant)
+                                    .background(if (v in set) cs.primary else cs.outlineVariant)
                             )
                         }
                     }

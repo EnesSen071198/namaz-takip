@@ -106,6 +106,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val city = repo.cities().firstOrNull { it.id == cityId } ?: return@launch
         val district = repo.districts(cityId).firstOrNull { it.id == districtId } ?: return@launch
         selectedCity.value = city
+        districts.value = repo.districts(cityId)
         pickDistrict(district) {}
     }
 

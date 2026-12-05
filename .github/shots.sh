@@ -14,7 +14,10 @@ adb shell am start -W -n $A
 shot 0-location 5
 adb shell am force-stop $P
 adb shell am start -W -n $A --es demo_city 539 --es demo_district 9541
-shot 1-home 10
+sleep 15
+adb shell am force-stop $P
+adb shell am start -W -n $A
+shot 1-home 6
 adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled 2
 for t in TRACK EXPLORE QIBLA SETTINGS; do
@@ -27,7 +30,7 @@ adb shell am start -W -n $A
 sleep 3
 adb shell cmd statusbar expand-notifications
 shot 4-notification 3
-adb shell input swipe 540 600 540 1400 300
+adb shell input swipe 540 1100 540 1700 300
 shot 5-notification-expanded 2
 adb shell cmd statusbar collapse
 adb shell input keyevent KEYCODE_HOME
