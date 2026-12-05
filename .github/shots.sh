@@ -1,8 +1,8 @@
 #!/bin/bash
 set -x
 mkdir -p shots
-P=app.namaztakip
-A=$P/.ui.MainActivity
+P=com.enessen.salahly
+A=$P/app.namaztakip.ui.MainActivity
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
