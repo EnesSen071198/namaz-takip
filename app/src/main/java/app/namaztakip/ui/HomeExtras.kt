@@ -58,7 +58,8 @@ import java.util.Locale
 
 /** Ana sayfadaki kısayollar. Kullanıcı ekler, çıkarır, sıralar. */
 enum class Shortcut(val emoji: String, val label: String, val tab: Tab, val section: ExploreSection?, val colors: List<Long>) {
-    QIBLA("🧭", "Kıble", Tab.QIBLA, null, listOf(0xFF0E7C86, 0xFF07434A)),
+    ZIKIR("📿", "Zikirmatik", Tab.EXPLORE, ExploreSection.ZIKIR, listOf(0xFF0E7C86, 0xFF07434A)),
+    QIBLA("🧭", "Kıble", Tab.QIBLA, null, listOf(0xFF2E5E8C, 0xFF16304A)),
     MOSQUE("🕌", "Camiler", Tab.EXPLORE, ExploreSection.MOSQUE, listOf(0xFF7A3E6E, 0xFF3B1C35)),
     NAFILE("🌅", "Nafile", Tab.EXPLORE, ExploreSection.NAFILE, listOf(0xFFB8860B, 0xFF6B4A0B)),
     QUIZ("🏆", "Yarışma", Tab.EXPLORE, ExploreSection.QUIZ, listOf(0xFFC0563A, 0xFF6B2A18)),
@@ -70,15 +71,22 @@ enum class Shortcut(val emoji: String, val label: String, val tab: Tab, val sect
     ;
 
     companion object {
-        val default = listOf(QIBLA, MOSQUE, NAFILE, QUIZ, FIKIH, ESMA)
+        val default = listOf(ZIKIR, QIBLA, MOSQUE, NAFILE, QUIZ, FIKIH, ESMA)
     }
 }
 
 private object ShortcutStore {
     private const val KEY = "shortcuts"
     fun load(context: Context): List<Shortcut> {
-        val raw = context.getSharedPreferences("ui", Context.MODE_PRIVATE).getString(KEY, null) ?: return Shortcut.default
-        return raw.split(',').filter { it.isNotBlank() }.mapNotNull { n -> Shortcut.entries.firstOrNull { it.name == n } }
+        val prefs = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY, null) ?: return Shortcut.default
+        var list = raw.split(',').filter { it.isNotBlank() }.mapNotNull { n -> Shortcut.entries.firstOrNull { it.name == n } }
+        // Zikirmatik sonradan geldi: mevcut kullanıcılara bir kez başa ekle.
+        if (!prefs.getBoolean("zikir_added", false)) {
+            if (Shortcut.ZIKIR !in list) list = listOf(Shortcut.ZIKIR) + list
+            prefs.edit().putBoolean("zikir_added", true).putString(KEY, list.joinToString(",") { it.name }).apply()
+        }
+        return list
     }
     fun save(context: Context, list: List<Shortcut>) {
         context.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString(KEY, list.joinToString(",") { it.name }).apply()

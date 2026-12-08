@@ -43,6 +43,7 @@ import app.namaztakip.content.EsmaulHusna
 import app.namaztakip.content.Mosques
 
 enum class ExploreSection(val title: String, val emoji: String, val colors: List<Long>) {
+    ZIKIR("Zikirmatik", "📿", listOf(0xFF0E7C86, 0xFF07434A)),
     ESMA("Esmâ-ül Hüsnâ", "✨", listOf(0xFF1B6B4F, 0xFF0B2E22)),
     NAFILE("Nafile Vakitleri", "🌅", listOf(0xFFB8860B, 0xFF6B4A0B)),
     DAILY("Ayet, Hadis, Dua", "📖", listOf(0xFF2E5E8C, 0xFF16304A)),
@@ -71,6 +72,7 @@ fun ExploreScreen(vm: MainViewModel) {
                     ExploreSection.MOSQUE -> MosqueScreen()
                     ExploreSection.QUIZ -> QuizScreen()
                     ExploreSection.FIKIH -> FikihScreen()
+                    ExploreSection.ZIKIR -> ZikirScreen()
                 }
             }
         }
@@ -93,6 +95,7 @@ fun ExploreScreen(vm: MainViewModel) {
                 ExploreSection.DAILY -> "Günün metinleri"
                 ExploreSection.QUIZ -> "5 kategori, çoktan seçmeli"
                 ExploreSection.FIKIH -> "Abdest ve namaz nasıl kılınır"
+                ExploreSection.ZIKIR -> "Tesbihat ve serbest zikir"
             }
             CategoryTile(s, subtitle) { vm.exploreSection.value = s }
         }

@@ -30,13 +30,18 @@ for t in TRACK EXPLORE QIBLA SETTINGS; do
   adb shell am start -W -n $A --es tab $t
   shot "3-$t" 4
 done
-for s in ESMA NAFILE DAILY MOSQUE QUIZ FIKIH; do
+for s in ZIKIR ESMA NAFILE DAILY MOSQUE QUIZ FIKIH; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab EXPLORE --es section $s
   shot "8-$s" 5
 done
 adb shell input tap 270 1500
 shot 9-detail 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section ZIKIR
+sleep 4
+for i in 1 2 3 4 5 6 7; do adb shell input tap 540 1300; done
+shot 9-zikir-tapped 2
 adb shell am force-stop $P
 adb shell am start -W -n $A
 sleep 3
