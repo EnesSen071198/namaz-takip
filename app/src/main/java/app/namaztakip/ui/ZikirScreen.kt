@@ -188,7 +188,7 @@ fun ZikirScreen() {
                 Text(
                     when {
                         lastDone -> "Tesbihat tamam, kabul olsun"
-                        target > 0 -> "Hedef $target · ${count / target}. tur"
+                        target > 0 -> "Hedef $target · ${count / target + 1}. tur"
                         else -> "Dokun ve say"
                     },
                     color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge,
