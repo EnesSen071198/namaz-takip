@@ -1,0 +1,50 @@
+name: Ezan sounds
+
+# Serbest lisanslı ezan kayıtlarını Wikimedia Commons'tan indirir, ~45 sn'lik bildirim sesine kırpar (ogg).
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/sounds.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Download and trim
+        run: |
+          mkdir -p app/src/main/res/raw /tmp/src
+          dl() { # ad, dosya adı, başlangıç saniyesi
+            name=$1; file=$2; start=$3
+            [ -f app/src/main/res/raw/$name.ogg ] && return
+            url="https://commons.wikimedia.org/wiki/Special:FilePath/$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$file")"
+            for i in 1 2 3 4 5; do
+              curl -fsSL -A "Salahly-build/1.2 (Android prayer app; github.com/EnesSen071198)" -o /tmp/src/$name "$url" && break
+              sleep $((i*10))
+            done
+            ffmpeg -loglevel error -y -ss $start -t 45 -i /tmp/src/$name -vn -ac 1 -ar 44100 \
+              -af "loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.3,afade=t=out:st=41:d=4" \
+              -c:a libvorbis -q:a 3 app/src/main/res/raw/$name.ogg
+            ls -la app/src/main/res/raw/$name.ogg
+            sleep 5
+          }
+          dl ezan_istanbul "Adhan in Istanbul.webm" 0
+          dl ezan_mekke "Adhan, Great Mosque of Mecca - Jan 21, 2013.webm" 0
+          dl ezan_halep "Call to prayer by Sabah Fakhry.mp3" 0
+          dl ezan_kazablanka "Llamada a oración Mezquita Hassan II.wav" 0
+          dl ezan_kazakistan "Adhan in Shalqar mosque.webm" 0
+          dl ezan_malmo "Eid al-Fitr Fajr azan at Malmö Mosque - 19 August 2012.webm" 0
+          du -sh app/src/main/res/raw
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898277+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/raw
+          git diff --cached --quiet || git commit -m "Ezan sesleri"
+          git pull --rebase origin main
+          git push
