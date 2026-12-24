@@ -191,7 +191,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
         shadowElevation = 16.dp,
     ) {
         androidx.compose.foundation.layout.Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp).height(72.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp).height(80.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Tab.entries.filter { it.inBar }.forEach { t ->
@@ -203,10 +203,10 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                 ) {
                     if (t == Tab.TIMES) {
                         Box(
-                            Modifier.size(if (isSel) 52.dp else 46.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(cs.primary, accent))),
+                            Modifier.size(if (isSel) 48.dp else 44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(androidx.compose.ui.graphics.Brush.linearGradient(if (dark) listOf(androidx.compose.ui.graphics.lerp(cs.primary, Color.Black, 0.45f), androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.35f)) else listOf(cs.primary, accent))),
                             contentAlignment = androidx.compose.ui.Alignment.Center,
-                        ) { Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(26.dp)) }
+                        ) { Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
                     } else {
                         val c = Color(t.color).let { if (dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.35f) else it }
                         Box(
