@@ -66,7 +66,11 @@ enum class Shortcut(val emoji: String, val label: String, val tab: Tab, val sect
     FIKIH("🧎", "Rehber", Tab.EXPLORE, ExploreSection.FIKIH, listOf(0xFF3F6E3A, 0xFF1D3A1A)),
     ESMA("✨", "Esmâ", Tab.EXPLORE, ExploreSection.ESMA, listOf(0xFF1B6B4F, 0xFF0B2E22)),
     DAILY("📖", "Ayet ve Dua", Tab.EXPLORE, ExploreSection.DAILY, listOf(0xFF2E5E8C, 0xFF16304A)),
-    TRACK("📅", "Takip", Tab.TRACK, null, listOf(0xFF5B4BA8, 0xFF2A2160)),
+    DUALAR("🤲", "Dualar", Tab.EXPLORE, ExploreSection.DUALAR, listOf(0xFF2E5E8C, 0xFF16304A)),
+    GUNLER("📅", "Dinî Günler", Tab.EXPLORE, ExploreSection.GUNLER, listOf(0xFF5B4BA8, 0xFF2A2160)),
+    PEYGAMBER("🌟", "Peygamberler", Tab.EXPLORE, ExploreSection.PEYGAMBER, listOf(0xFFB8860B, 0xFF6B4A0B)),
+    HADIS("📜", "Kırk Hadis", Tab.EXPLORE, ExploreSection.HADIS, listOf(0xFF7A3E6E, 0xFF3B1C35)),
+    TRACK("✅", "Takip", Tab.TRACK, null, listOf(0xFF5B4BA8, 0xFF2A2160)),
     SETTINGS("⏰", "Alarmlar", Tab.SETTINGS, null, listOf(0xFF4A5568, 0xFF1F2733)),
     ;
 

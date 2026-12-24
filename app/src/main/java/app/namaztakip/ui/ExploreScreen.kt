@@ -50,6 +50,10 @@ enum class ExploreSection(val title: String, val emoji: String, val colors: List
     MOSQUE("Camiler", "🕌", listOf(0xFF7A3E6E, 0xFF3B1C35)),
     QUIZ("Bilgi Yarışması", "🏆", listOf(0xFFC0563A, 0xFF6B2A18)),
     FIKIH("Namaz Rehberi", "🧎", listOf(0xFF3F6E3A, 0xFF1D3A1A)),
+    DUALAR("Namaz Duaları", "🤲", listOf(0xFF2E5E8C, 0xFF16304A)),
+    GUNLER("Dinî Günler", "📅", listOf(0xFF5B4BA8, 0xFF2A2160)),
+    PEYGAMBER("Peygamberler", "🌟", listOf(0xFFB8860B, 0xFF6B4A0B)),
+    HADIS("Kırk Hadis", "📜", listOf(0xFF7A3E6E, 0xFF3B1C35)),
 }
 
 @Composable
@@ -73,6 +77,10 @@ fun ExploreScreen(vm: MainViewModel) {
                     ExploreSection.QUIZ -> QuizScreen()
                     ExploreSection.FIKIH -> FikihScreen()
                     ExploreSection.ZIKIR -> ZikirScreen()
+                    ExploreSection.DUALAR -> DualarScreen()
+                    ExploreSection.GUNLER -> GunlerScreen()
+                    ExploreSection.PEYGAMBER -> PeygamberScreen()
+                    ExploreSection.HADIS -> HadisScreen()
                 }
             }
         }
@@ -96,6 +104,10 @@ fun ExploreScreen(vm: MainViewModel) {
                 ExploreSection.QUIZ -> "5 kategori, çoktan seçmeli"
                 ExploreSection.FIKIH -> "Abdest ve namaz nasıl kılınır"
                 ExploreSection.ZIKIR -> "Tesbihat ve serbest zikir"
+                ExploreSection.DUALAR -> "Sübhâneke'den Kunut'a, okunuş ve meal"
+                ExploreSection.GUNLER -> app.namaztakip.content.DiniGunler.next()?.let { "Sıradaki: ${it.name}" } ?: "Kandil ve bayramlar"
+                ExploreSection.PEYGAMBER -> "Kur'an'da adı geçen 25 peygamber"
+                ExploreSection.HADIS -> "${app.namaztakip.content.Hadisler.list.size} hadis-i şerif"
             }
             CategoryTile(s, subtitle) { vm.exploreSection.value = s }
         }
