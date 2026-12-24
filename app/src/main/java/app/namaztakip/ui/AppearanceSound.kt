@@ -124,6 +124,12 @@ fun SoundCard() {
         val name = runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull() ?: "Telefondan seçilen ses"
         Sounds.select(context, "custom", uri, name); selected = "custom"; customName = name
     }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { src ->
+        if (src == null) return@rememberLauncherForActivityResult
+        val name = Sounds.displayName(context, src) ?: "Seçtiğin ses dosyası"
+        val uri = Sounds.importFile(context, src) ?: return@rememberLauncherForActivityResult
+        Sounds.select(context, "custom", uri, name); selected = "custom"; customName = name; play(uri)
+    }
     val options = remember { Sounds.available(context) }
     val current = if (selected == "custom") customName ?: "Telefondan seçilen ses" else options.firstOrNull { it.key == selected }?.label ?: "Telefonun bildirim sesi"
 
@@ -150,6 +156,17 @@ fun SoundCard() {
                         }
                     }
                 }
+                Text("Kendi sesin", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { filePicker.launch(arrayOf("audio/*")) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = selected == "custom", onClick = null)
+                    Column(Modifier.weight(1f)) {
+                        Text("Dosyadan seç (mp3, m4a…)", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (selected == "custom" && customName != null) customName!! else "İndirdiğin herhangi bir ezan kaydını kullanabilirsin", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
                         picker.launch(
@@ -161,10 +178,9 @@ fun SoundCard() {
                     },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = selected == "custom", onClick = null)
+                    RadioButton(selected = false, onClick = null)
                     Column(Modifier.weight(1f)) {
-                        Text("Telefondan seç…", style = MaterialTheme.typography.bodyLarge)
-                        Text(customName ?: "Kendi indirdiğin bir ezan sesini de seçebilirsin", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Telefonun zil seslerinden seç", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 Row {

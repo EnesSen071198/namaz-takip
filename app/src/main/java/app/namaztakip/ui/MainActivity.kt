@@ -58,6 +58,31 @@ enum class Tab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
 
+    // Zorunlu güncelleme: Play'de yeni sürüm varsa tam ekran güncelleme açılır; vazgeçilirse yeniden sorulur.
+    private val updates by lazy { com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(this) }
+    private val updateLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
+    ) { r -> if (r.resultCode != RESULT_OK) checkUpdate() }
+
+    private fun checkUpdate() {
+        runCatching {
+            updates.appUpdateInfo.addOnSuccessListener { info ->
+                val avail = info.updateAvailability()
+                val immediate = com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
+                if ((avail == com.google.android.play.core.install.model.UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(immediate)) ||
+                    avail == com.google.android.play.core.install.model.UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+                ) {
+                    runCatching {
+                        updates.startUpdateFlowForResult(
+                            info, updateLauncher,
+                            com.google.android.play.core.appupdate.AppUpdateOptions.newBuilder(immediate).build()
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -73,6 +98,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        checkUpdate()
         vm.onResume()
     }
 }

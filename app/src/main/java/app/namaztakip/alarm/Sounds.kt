@@ -53,6 +53,32 @@ object Sounds {
         ensureChannels(c)
     }
 
+    /**
+     * Telefondaki herhangi bir ses dosyasını (mp3, m4a, ogg…) uygulamanın içine kopyalar.
+     * Bildirim kanalı dosyayı okuyabilsin diye FileProvider adresi verilir ve sistem uygulamalarına okuma izni tanınır.
+     */
+    fun importFile(c: Context, src: Uri): Uri? = runCatching {
+        val dir = java.io.File(c.filesDir, "sounds").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val f = java.io.File(dir, "ozel_${System.currentTimeMillis()}.audio")
+        c.contentResolver.openInputStream(src)!!.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+        val uri = androidx.core.content.FileProvider.getUriForFile(c, c.packageName + ".sounds", f)
+        grantSystem(c, uri)
+        uri
+    }.getOrNull()
+
+    private fun grantSystem(c: Context, uri: Uri) {
+        listOf("com.android.systemui", "android").forEach {
+            runCatching { c.grantUriPermission(it, uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+    }
+
+    fun displayName(c: Context, uri: Uri): String? = runCatching {
+        c.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0)?.substringBeforeLast('.') else null
+        }
+    }.getOrNull()
+
     private fun suffix(c: Context): String {
         val k = selected(c)
         return if (k == "custom") "custom_" + (customUri(c)?.toString()?.hashCode()?.toUInt() ?: 0u) else k
@@ -71,6 +97,7 @@ object Sounds {
             val id = ch.id
             if ((id.startsWith("vakit") && id != vakitId) || (id.startsWith("alarm") && id != alarmId)) nm.deleteNotificationChannel(id)
         }
+        customUri(c)?.takeIf { it.authority == c.packageName + ".sounds" }?.let { grantSystem(c, it) }
         if (nm.getNotificationChannel(vakitId) == null) {
             val uri = uriFor(c, selected(c))
             nm.createNotificationChannel(
