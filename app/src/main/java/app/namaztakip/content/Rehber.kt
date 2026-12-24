@@ -3,7 +3,25 @@ package app.namaztakip.content
 import java.time.LocalDate
 
 /** Namazda okunan dualar: okunuş ve Diyanet meali. */
-data class Dua(val title: String, val emoji: String, val where: String, val okunus: String, val meal: String)
+data class Dua(val title: String, val emoji: String, val where: String, val okunus: String, val meal: String, val arabic: String = "") {
+    val arabicText: String get() = arabic.ifEmpty { DuaArabic.map[title].orEmpty() }
+}
+
+/** Duaların Arapça metinleri. */
+object DuaArabic {
+    val map = mapOf(
+        "Sübhâneke" to "سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالٰى جَدُّكَ (وَجَلَّ ثَنَاؤُكَ) وَلَا إِلٰهَ غَيْرُكَ",
+        "Ettehiyyâtü" to "اَلتَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، اَلسَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ، اَلسَّلَامُ عَلَيْنَا وَعَلٰى عِبَادِ اللّٰهِ الصَّالِحِينَ، أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ",
+        "Allâhümme Salli" to "اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَعَلٰى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلٰى إِبْرَاهِيمَ وَعَلٰى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ",
+        "Allâhümme Bârik" to "اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَعَلٰى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلٰى إِبْرَاهِيمَ وَعَلٰى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ",
+        "Rabbenâ Âtinâ" to "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+        "Rabbenağfirlî" to "رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ",
+        "Kunut Duası 1" to "اَللّٰهُمَّ إِنَّا نَسْتَعِينُكَ وَنَسْتَغْفِرُكَ وَنَسْتَهْدِيكَ، وَنُؤْمِنُ بِكَ وَنَتُوبُ إِلَيْكَ، وَنَتَوَكَّلُ عَلَيْكَ، وَنُثْنِي عَلَيْكَ الْخَيْرَ كُلَّهُ، نَشْكُرُكَ وَلَا نَكْفُرُكَ، وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ",
+        "Kunut Duası 2" to "اَللّٰهُمَّ إِيَّاكَ نَعْبُدُ، وَلَكَ نُصَلِّي وَنَسْجُدُ، وَإِلَيْكَ نَسْعٰى وَنَحْفِدُ، نَرْجُو رَحْمَتَكَ وَنَخْشٰى عَذَابَكَ، إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ",
+        "Selam sonrası" to "اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+        "Âyetü'l-Kürsî" to "اَللّٰهُ لَا إِلٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ، لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ، لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ، مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ، يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ، وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ، وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ، وَلَا يَئُودُهُ حِفْظُهُمَا، وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+    )
+}
 
 object NamazDualari {
     val list = listOf(
@@ -37,6 +55,26 @@ object NamazDualari {
         Dua("Âyetü'l-Kürsî", "👑", "Namazdan sonra tesbihattan önce (Bakara 255)",
             "Allâhü lâ ilâhe illâ hüvel hayyül kayyûm. Lâ te'huzühû sinetün ve lâ nevm. Lehû mâ fis-semâvâti ve mâ fil-ard. Men zellezî yeşfeu indehû illâ bi-iznih. Ya'lemü mâ beyne eydîhim ve mâ halfehüm ve lâ yuhîtûne bi-şey'in min ilmihî illâ bimâ şâ'. Vesia kürsiyyühüs-semâvâti vel-ard. Ve lâ yeûdühû hıfzuhumâ ve hüvel aliyyül azîm.",
             "Allah, kendisinden başka hiçbir ilah olmayandır. Diridir, kayyûmdur. O'nu ne bir uyuklama tutabilir ne de bir uyku. Göklerdeki her şey, yerdeki her şey O'nundur. İzni olmaksızın O'nun katında kim şefaat edebilir? O, kulların önlerindekileri ve arkalarındakileri bilir. Onlar O'nun ilminden, kendisinin dilediği kadarından başka bir şey kavrayamazlar. O'nun kürsüsü gökleri ve yeri kaplayıp kuşatmıştır. Onları koruyup gözetmek O'na ağır gelmez. O, yücedir, büyüktür."),
+        Dua("Rükû tesbihi", "🙇", "Rükûda en az üç kez",
+            "Sübhâne rabbiye'l-azîm.",
+            "Yüce Rabbimi bütün noksanlıklardan tenzih ederim.",
+            "سُبْحَانَ رَبِّيَ الْعَظِيمِ"),
+        Dua("Rükûdan doğrulurken", "🧍", "Rükûdan kalkarken ve ayakta",
+            "Semiallâhü limen hamideh. Rabbenâ leke'l-hamd.",
+            "Allah kendisine hamd edeni işitir. Rabbimiz! Hamd yalnız sanadır.",
+            "سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ، رَبَّنَا لَكَ الْحَمْدُ"),
+        Dua("Secde tesbihi", "🧎", "Secdede en az üç kez",
+            "Sübhâne rabbiye'l-a'lâ.",
+            "En yüce olan Rabbimi bütün noksanlıklardan tenzih ederim.",
+            "سُبْحَانَ رَبِّيَ الْأَعْلٰى"),
+        Dua("Ezan duası", "📢", "Ezan bittikten sonra (Buhârî, Ezan 8)",
+            "Allâhümme rabbe hâzihi'd-da'veti't-tâmmeti ve's-salâti'l-kâimeti âti Muhammedeni'l-vesîlete ve'l-fadîlete ve'b'ashü makâmen mahmûdeni'llezî veadteh.",
+            "Ey bu eksiksiz davetin ve kılınacak namazın Rabbi olan Allah'ım! Muhammed'e vesileyi ve fazileti ver. Onu vaat ettiğin makam-ı mahmûda ulaştır.",
+            "اَللّٰهُمَّ رَبَّ هٰذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ"),
+        Dua("Tesbihatın sonu", "📿", "33'er tesbihten sonra, yüze tamamlamak için (Müslim, Mesâcid 146)",
+            "Lâ ilâhe illallâhü vahdehû lâ şerîke leh, lehü'l-mülkü ve lehü'l-hamdü ve hüve alâ külli şey'in kadîr.",
+            "Allah'tan başka ilah yoktur. O tektir, ortağı yoktur. Mülk O'nundur, hamd O'na aittir. O her şeye gücü yetendir.",
+            "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ"),
     )
 }
 

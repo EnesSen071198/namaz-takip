@@ -25,11 +25,29 @@ adb shell am start -W -n $A
 shot 1-home 6
 adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled 2
+adb shell input swipe 540 1800 540 600 400
+shot 2-home-scrolled2 2
+adb shell input swipe 540 1800 540 600 400
+shot 2-home-scrolled3 2
 for t in TRACK QURAN EXPLORE QIBLA SETTINGS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab $t
   shot "3-$t" 4
 done
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab TRACK
+sleep 4
+adb shell input swipe 540 1700 540 1100 400
+shot 3-TRACK-cal 2
+adb shell input tap 540 1300
+shot 3-TRACK-day 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab SETTINGS
+sleep 4
+adb shell input swipe 540 1800 540 700 400
+shot 3-SETTINGS-2 2
+adb shell input swipe 540 1800 540 700 400
+shot 3-SETTINGS-3 2
 for s in ZIKIR ESMA NAFILE DAILY MOSQUE QUIZ FIKIH DUALAR GUNLER PEYGAMBER HADIS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab EXPLORE --es section $s

@@ -113,7 +113,7 @@ fun QuranScreen() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { GridItemSpan(2) }) { ScreenTitle("Kur'an-ı Kerim") }
+        item(span = { GridItemSpan(2) }) { ScreenTitle("Kur'an-ı Kerim", subtitle = "Oku, dinle, anla", emoji = "📖") }
         item(span = { GridItemSpan(2) }) {
             Text(
                 "Sık okunan sureler: Arapça metin, Türkçe okunuş ve Diyanet meali. \"Dinle\" ile Mişârî Râşid el-Afâsî tilavetinden ayet ayet takip edebilirsin.",

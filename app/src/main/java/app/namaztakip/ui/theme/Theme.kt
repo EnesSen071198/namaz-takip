@@ -100,20 +100,36 @@ enum class AppTheme(
         listOf(0xFF052A33, 0xFF0E6E78, 0xFF4DB3B8)),
 }
 
+/** Vurgu rengi: düğmeler, halkalar, rozetler ve seçili sekmelerde kullanılan ikinci renk. */
+enum class Accent(val label: String, val light: Long, val dark: Long) {
+    TEMA("Temaya göre", 0, 0),
+    ALTIN("Altın", 0xFFB8892B, 0xFFF2C45A),
+    TURKUAZ("Turkuaz", 0xFF0F8B8D, 0xFF5FD4D6),
+    MERCAN("Mercan", 0xFFD9573B, 0xFFFF9A7F),
+    LAVANTA("Lavanta", 0xFF7B5CC4, 0xFFC5B0FF),
+    GUL("Gül", 0xFFC2416B, 0xFFFF9CBB),
+    GOKYUZU("Gökyüzü", 0xFF2F7FD0, 0xFF8FC4FF),
+    ZEYTIN("Zeytin", 0xFF6B8E23, 0xFFB9DA74),
+    TURUNCU("Turuncu", 0xFFE07A1F, 0xFFFFB46B),
+}
+
 enum class ThemeMode(val label: String) { SYSTEM("Sistem"), LIGHT("Açık"), DARK("Koyu") }
 
 object ThemeStore {
     val theme = kotlinx.coroutines.flow.MutableStateFlow(AppTheme.ZUMRUT)
     val mode = kotlinx.coroutines.flow.MutableStateFlow(ThemeMode.SYSTEM)
+    val accent = kotlinx.coroutines.flow.MutableStateFlow(Accent.TEMA)
     fun load(c: android.content.Context) {
         val p = c.getSharedPreferences("theme", android.content.Context.MODE_PRIVATE)
+        accent.value = Accent.entries.firstOrNull { it.name == p.getString("accent", null) } ?: Accent.TEMA
         theme.value = AppTheme.entries.firstOrNull { it.name == p.getString("theme", null) } ?: AppTheme.ZUMRUT
         mode.value = ThemeMode.entries.firstOrNull { it.name == p.getString("mode", null) } ?: ThemeMode.SYSTEM
     }
-    fun set(c: android.content.Context, t: AppTheme? = null, m: ThemeMode? = null) {
-        t?.let { theme.value = it }; m?.let { mode.value = it }
+    fun set(c: android.content.Context, t: AppTheme? = null, m: ThemeMode? = null, a: Accent? = null) {
+        t?.let { theme.value = it }; m?.let { mode.value = it }; a?.let { accent.value = it }
         c.getSharedPreferences("theme", android.content.Context.MODE_PRIVATE).edit()
-            .putString("theme", theme.value.name).putString("mode", mode.value.name).apply()
+            .putString("theme", theme.value.name).putString("mode", mode.value.name)
+            .putString("accent", accent.value.name).apply()
     }
 }
 
@@ -135,6 +151,16 @@ private fun schemeFor(t: AppTheme, dark: Boolean) = if (t == AppTheme.ZUMRUT) { 
 
 private fun lerpColor(a: Color, b: Color, f: Float) = androidx.compose.ui.graphics.lerp(a, b, f)
 
+/** Seçili vurgu rengi (açık/koyu moda göre) ve koyu zeminde okunan açık tonu. */
+val LocalAccent = androidx.compose.runtime.staticCompositionLocalOf { Color(0xFFB8892B) }
+val LocalAccentOnDark = androidx.compose.runtime.staticCompositionLocalOf { Color(0xFFF3DDA0) }
+
+private fun accentFor(t: AppTheme, a: Accent, dark: Boolean): Color = when {
+    a != Accent.TEMA -> Color(if (dark) a.dark else a.light)
+    dark -> lerpColor(Color(t.accent), Color.White, 0.35f)
+    else -> Color(t.accent)
+}
+
 /** Ana sayfa başlık rengi: temanın kendi geçişi ya da vakte göre gökyüzü. */
 val LocalHero = androidx.compose.runtime.staticCompositionLocalOf<List<Long>?> { null }
 
@@ -147,10 +173,26 @@ fun isAppDark(): Boolean {
 @Composable
 fun SalahlyTheme(content: @Composable () -> Unit) {
     val t by ThemeStore.theme.collectAsState()
+    val a by ThemeStore.accent.collectAsState()
     val dark = isAppDark()
-    androidx.compose.runtime.CompositionLocalProvider(LocalHero provides t.hero) {
+    val accent = accentFor(t, a, dark)
+    val onDarkAccent = if (a == Accent.TEMA) (if (t == AppTheme.ZUMRUT) Brand.GoldLight else lerpColor(Color(t.accent), Color.White, 0.55f))
+        else lerpColor(Color(a.dark), Color.White, 0.25f)
+    val scheme = schemeFor(t, dark).let { sc ->
+        sc.copy(
+            secondary = accent, tertiary = accent,
+            secondaryContainer = lerpColor(accent, sc.background, if (dark) 0.75f else 0.82f),
+            onSecondaryContainer = if (dark) lerpColor(accent, Color.White, 0.6f) else lerpColor(accent, Color.Black, 0.6f),
+            tertiaryContainer = lerpColor(accent, sc.background, if (dark) 0.75f else 0.82f),
+            onTertiaryContainer = if (dark) lerpColor(accent, Color.White, 0.6f) else lerpColor(accent, Color.Black, 0.6f),
+            onSecondary = Color.White, onTertiary = Color.White,
+        )
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalHero provides t.hero, LocalAccent provides accent, LocalAccentOnDark provides onDarkAccent,
+    ) {
         MaterialTheme(
-            colorScheme = schemeFor(t, dark),
+            colorScheme = scheme,
             typography = AppTypography,
             content = content,
         )

@@ -103,6 +103,31 @@ fun EsmaScreen() {
             Text(e.arabic, fontSize = 48.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Text("${e.no}. isim", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(e.meaning, style = MaterialTheme.typography.bodyLarge)
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                EsmaFact("Ebced değeri", "${e.ebced}", Modifier.weight(1f))
+                EsmaFact("Dua ederken", e.nida, Modifier.weight(1f))
+            }
+            Text(
+                "Geleneksel olarak isim, ebced değeri kadar zikredilir. Örneğin \"${e.nida}\" ${e.ebced} kez. Bu bir gelenektir, dinî bir zorunluluk değildir.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.material3.OutlinedButton(onClick = {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, "${e.name} (${e.arabic})\n${e.meaning}\n\nSalahly")
+                ctx.startActivity(android.content.Intent.createChooser(send, "Paylaş"))
+            }, modifier = Modifier.fillMaxWidth()) { Text("Paylaş") }
         }
+    }
+}
+
+@Composable
+private fun EsmaFact(label: String, value: String, modifier: Modifier) {
+    androidx.compose.foundation.layout.Column(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer).padding(12.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }

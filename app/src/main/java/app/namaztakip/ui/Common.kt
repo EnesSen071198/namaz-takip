@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,13 +34,46 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ScreenTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp),
-    )
+fun ScreenTitle(text: String, subtitle: String? = null, emoji: String? = null, onBack: (() -> Unit)? = null) {
+    val cs = MaterialTheme.colorScheme
+    val accent = app.namaztakip.ui.theme.LocalAccent.current
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp, bottom = 6.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            androidx.compose.material3.FilledTonalIconButton(onClick = onBack, modifier = Modifier.padding(end = 10.dp)) {
+                Text("‹", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant) }
+        }
+        emoji?.let {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp))
+                    .background(Brush.linearGradient(listOf(cs.primary, accent))),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { Text(it, fontSize = 26.sp) }
+        }
+    }
+}
+
+/** Ayarlar gibi uzun sayfalarda bölüm başlığı: renkli simge + başlık. */
+@Composable
+fun GroupHeader(emoji: String, title: String, color: Color) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp, start = 2.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.16f)),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) { Text(emoji, fontSize = 16.sp) }
+        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
+    }
 }
 
 /** Keşfet ızgaralarında kullanılan renkli dikdörtgen blok için paletler. */

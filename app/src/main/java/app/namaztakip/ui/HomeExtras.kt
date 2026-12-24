@@ -306,3 +306,78 @@ fun DailyQuestionCard(onMore: () -> Unit) {
     }
 }
 
+
+/** İki renkli yarım kart: Kıble ve sıradaki mübarek gün. */
+@Composable
+fun QiblaAndDayRow(onQibla: () -> Unit, onDays: () -> Unit) {
+    val next = remember { app.namaztakip.content.DiniGunler.next() }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MiniCard(
+            emoji = "🧭", title = "Kıble", sub = "Pusulayı aç, Kâbe yönünü bul",
+            colors = listOf(Color(0xFF2E5E8C), Color(0xFF16304A)), modifier = Modifier.weight(1f), onClick = onQibla,
+        )
+        val sub = next?.let {
+            val left = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), it.date)
+            if (left <= 0) "Bugün · ${it.name}" else "${it.name} · $left gün"
+        } ?: "Dinî günler takvimi"
+        MiniCard(
+            emoji = next?.emoji ?: "📅", title = "Mübarek gün", sub = sub,
+            colors = listOf(Color(0xFF5B4BA8), Color(0xFF2A2160)), modifier = Modifier.weight(1f), onClick = onDays,
+        )
+    }
+}
+
+@Composable
+private fun MiniCard(emoji: String, title: String, sub: String, colors: List<Color>, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(128.dp).clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(colors)).clickable(onClick = onClick).padding(16.dp),
+    ) {
+        Text(emoji, fontSize = 30.sp, modifier = Modifier.align(Alignment.TopStart))
+        Text("›", color = Color.White.copy(alpha = 0.7f), fontSize = 22.sp, modifier = Modifier.align(Alignment.TopEnd))
+        Column(Modifier.align(Alignment.BottomStart)) {
+            Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(sub, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+        }
+    }
+}
+
+/** Günün suresi: Kur'an sekmesine götürür. */
+@Composable
+fun SureOfDayCard(onClick: () -> Unit) {
+    val list = app.namaztakip.content.Sureler.list
+    val s = remember { list[Math.floorMod(LocalDate.now().toEpochDay(), list.size.toLong()).toInt()] }
+    val accent = app.namaztakip.ui.theme.LocalAccent.current
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFFC08A1E), Color(0xFF6B4A0B)))),
+                contentAlignment = Alignment.Center,
+            ) { Text("${s.no}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Günün suresi", style = MaterialTheme.typography.labelLarge, color = accent)
+                Text("${s.name} Sûresi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("${s.meaning} · ${s.okunus.size} ayet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("▶ Dinle", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+    }
+}
+
+/** Namaz sonrası tesbihat kısayolu. */
+@Composable
+fun TesbihatCard(onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF0E7C86), Color(0xFF07434A)))).clickable(onClick = onClick).padding(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Namaz sonrası tesbihat", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Sübhânallah · Elhamdülillah · Allâhu ekber (33'er)", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+            }
+            Text("📿", fontSize = 34.sp)
+        }
+    }
+}

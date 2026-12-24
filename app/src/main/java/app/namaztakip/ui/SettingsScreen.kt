@@ -1,5 +1,12 @@
 package app.namaztakip.ui
 
+import app.namaztakip.ui.theme.icon
+import app.namaztakip.ui.theme.tint
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +51,8 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ScreenTitle("Ayarlar") }
+        item { ScreenTitle("Ayarlar", subtitle = "Görünüm, ses ve bildirimler", emoji = "⚙️") }
+        item { GroupHeader("📍", "Konum", androidx.compose.ui.graphics.Color(0xFF2E9E6E)) }
         item {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -56,10 +64,13 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
                 }
             }
         }
+        item { GroupHeader("🎨", "Görünüm", androidx.compose.ui.graphics.Color(0xFF7B5CC4)) }
         item { AppearanceCard() }
+        item { GroupHeader("🔔", "Ses ve bildirim", androidx.compose.ui.graphics.Color(0xFFD9573B)) }
         item { SoundCard() }
-        item { PermissionSection() }
         item { PinnedCard(settings.pinned, vm::setPinned) }
+        item { PermissionSection() }
+        item { GroupHeader("🤫", "Sessiz mod", androidx.compose.ui.graphics.Color(0xFF3F7CC2)) }
         item {
             SilentCard(
                 friday = settings.silentFriday,
@@ -70,7 +81,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
                 onMinutes = { vm.setSilentMinutes(it) },
             )
         }
-        item { Text("Vakit bildirimleri ve alarm", style = MaterialTheme.typography.titleLarge) }
+        item { GroupHeader("⏰", "Vakit bildirimleri ve alarm", androidx.compose.ui.graphics.Color(0xFFC08A1E)) }
         items(Vakit.entries) { v ->
             VakitSettingCard(
                 vakit = v,
@@ -82,10 +93,11 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
                 onAlarm = { vm.setAlarmMinutes(v, it) },
             )
         }
+        item { GroupHeader("ℹ️", "Hakkında", androidx.compose.ui.graphics.Color(0xFF5C6761)) }
         item {
             Card(shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Hakkında", fontWeight = FontWeight.SemiBold)
+                    Text("Salahly " + androidx.compose.ui.platform.LocalContext.current.let { c -> runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "" }, fontWeight = FontWeight.SemiBold)
                     Text("Vakitler Diyanet İşleri Başkanlığı verisidir; 30 gün önceden indirilir, internet yokken de çalışır.")
                     Text("Reklam yok, hesap yok. Tüm kayıtlarınız yalnızca bu telefonda tutulur.")
                 }
@@ -104,18 +116,32 @@ private fun VakitSettingCard(
     onMinutes: (Int) -> Unit,
     onAlarm: (Int) -> Unit,
 ) {
+    var expanded by remember { mutableStateOf(false) }
+    val summary = buildList {
+        if (notifyAt) add("Bildirim açık")
+        if (minutesBefore > 0) add("$minutesBefore dk önce hatırlat")
+        if (alarmMinutes == 0) add("Alarm vaktinde") else if (alarmMinutes > 0) add("Alarm $alarmMinutes dk önce")
+    }.ifEmpty { listOf("Kapalı") }.joinToString(" · ")
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(vakit.label, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        if (vakit == Vakit.GUNES) "Güneş doğunca bildir" else "Vakit girince bildir",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(vakit.tint().copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(vakit.icon()), null, tint = vakit.tint(), modifier = Modifier.size(22.dp)) }
+                androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { expanded = !expanded }) {
+                    Text(vakit.label + if (expanded) "  ▴" else "  ▾", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = notifyAt, onCheckedChange = onNotifyAt)
             }
+            if (expanded) {
+            Text(
+                if (vakit == Vakit.GUNES) "Güneş doğunca bildir" else "Vakit girince bildir (sağdaki düğme)",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp),
+            )
             Text(
                 if (vakit == Vakit.GUNES) "Sabah namazının çıkmasına kala hatırlat" else "Vakitten önce hatırlat",
                 style = MaterialTheme.typography.bodySmall,
@@ -157,6 +183,7 @@ private fun VakitSettingCard(
                         },
                     )
                 }
+            }
             }
         }
     }

@@ -80,11 +80,21 @@ fun DualarScreen() {
     NamazDualari.list.getOrNull(open)?.let { d ->
         DetailSheet("${d.emoji}  ${d.title}", onDismiss = { open = -1 }) {
             Text(d.where, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (d.arabicText.isNotEmpty()) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+                    Text(
+                        d.arabicText, fontSize = 24.sp, lineHeight = 44.sp, color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)).padding(16.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    )
+                }
+            }
             Text("Okunuşu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(d.okunus, style = MaterialTheme.typography.bodyLarge, lineHeight = 26.sp)
             Text("Anlamı", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(d.meal, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
-            ShareButton("${d.title}\n\n${d.okunus}\n\n${d.meal}")
+            ShareButton("${d.title}\n\n${d.arabicText}\n\n${d.okunus}\n\n${d.meal}")
         }
     }
 }

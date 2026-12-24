@@ -76,7 +76,7 @@ private fun norm180(a: Float): Float {
 }
 
 @Composable
-fun QiblaScreen() {
+fun QiblaScreen(onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(Permissions.locationGranted(context)) }
     var location by remember { mutableStateOf<Location?>(null) }
@@ -127,7 +127,7 @@ fun QiblaScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.fillMaxWidth()) { ScreenTitle("Kıble") }
+        Box(Modifier.fillMaxWidth()) { ScreenTitle("Kıble", subtitle = "Pusula ile Kâbe yönü", emoji = "🧭", onBack = onBack) }
 
         if (!granted) {
             Text("Kıble yönünü hesaplamak için konumunuz gerekiyor.", textAlign = TextAlign.Center)

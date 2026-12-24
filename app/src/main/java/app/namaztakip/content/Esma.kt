@@ -2,7 +2,36 @@ package app.namaztakip.content
 
 import java.time.LocalDate
 
-data class Esma(val no: Int, val name: String, val arabic: String, val meaning: String)
+data class Esma(val no: Int, val name: String, val arabic: String, val meaning: String) {
+    /** Ebced (harf hesabı) değeri; geleneksel olarak ismin bu sayıda zikredilmesi tavsiye edilir. */
+    val ebced: Int get() = Ebced.of(arabic)
+
+    /** Dua ederken kullanılan nida şekli: "Yâ Rahmân" gibi. */
+    val nida: String get() {
+        val prefixes = listOf("El-", "Er-", "Es-", "Et-", "Ed-", "Ez-", "En-", "Eş-", "Es-", "Ed-")
+        val bare = prefixes.firstOrNull { name.startsWith(it) }?.let { name.removePrefix(it).replaceFirstChar { c -> c.uppercase() } } ?: name
+        return "Yâ $bare"
+    }
+}
+
+/** Arapça harflerin ebced değerleri. Hareke ve şedde sayılmaz; kelime başındaki "el" takısı (Allah hariç) düşülür. */
+object Ebced {
+    private val values = mapOf(
+        'ا' to 1, 'أ' to 1, 'إ' to 1, 'آ' to 1, 'ٱ' to 1, 'ء' to 1, 'ؤ' to 6, 'ئ' to 10,
+        'ب' to 2, 'ج' to 3, 'د' to 4, 'ه' to 5, 'ة' to 5, 'و' to 6, 'ز' to 7, 'ح' to 8, 'ط' to 9,
+        'ي' to 10, 'ى' to 10, 'ك' to 20, 'ل' to 30, 'م' to 40, 'ن' to 50, 'س' to 60, 'ع' to 70,
+        'ف' to 80, 'ص' to 90, 'ق' to 100, 'ر' to 200, 'ش' to 300, 'ت' to 400, 'ث' to 500,
+        'خ' to 600, 'ذ' to 700, 'ض' to 800, 'ظ' to 900, 'غ' to 1000,
+    )
+
+    fun of(arabic: String): Int {
+        val clean = arabic.filter { it !in '\u064B'..'\u065F' && it != '\u0670' && it != '\u0640' }
+        return clean.split(' ').filter { it.isNotBlank() }.sumOf { w ->
+            val word = if (w != "الله" && w.startsWith("ال") && w.length > 3) w.drop(2) else w
+            word.sumOf { values[it] ?: 0 }
+        }
+    }
+}
 
 /** Esmâ-ül Hüsnâ: Allah'ın 99 güzel ismi (Tirmizî, Deavât 82 rivayetindeki sıra). */
 object EsmaulHusna {

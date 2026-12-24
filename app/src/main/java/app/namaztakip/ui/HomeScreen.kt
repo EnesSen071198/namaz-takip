@@ -182,7 +182,10 @@ fun HomeScreen(
                     NowCard(day, days.firstOrNull { it.date > day.date }, now) { onNavigate(Tab.EXPLORE, ExploreSection.NAFILE) }
                 }
 
+                QiblaAndDayRow(onQibla = { onNavigate(Tab.QIBLA, null) }, onDays = { onNavigate(Tab.EXPLORE, ExploreSection.GUNLER) })
                 WeekCard(history, streak) { onNavigate(Tab.TRACK, null) }
+                SureOfDayCard { onNavigate(Tab.QURAN, null) }
+                TesbihatCard { onNavigate(Tab.EXPLORE, ExploreSection.ZIKIR) }
                 SectionHeader("Günün camii", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.MOSQUE) })
                 MosqueOfDay { onNavigate(Tab.EXPLORE, ExploreSection.MOSQUE) }
                 DailyQuestionCard { onNavigate(Tab.EXPLORE, ExploreSection.QUIZ) }
@@ -267,6 +270,8 @@ private fun Hero(
             // Halka: iki vakit arasında geçen süre
             val p by animateFloatAsState(progress, label = "progress")
             Box(Modifier.size(232.dp), contentAlignment = Alignment.Center) {
+                val accA = app.namaztakip.ui.theme.LocalAccentOnDark.current
+                val accB = app.namaztakip.ui.theme.LocalAccent.current
                 Canvas(Modifier.matchParentSize()) {
                     val stroke = 10.dp.toPx()
                     val inset = stroke / 2 + 2.dp.toPx()
@@ -275,7 +280,7 @@ private fun Hero(
                     drawCircle(white.copy(alpha = 0.08f), radius = size.minDimension / 2 - inset - stroke)
                     drawArc(white.copy(alpha = 0.18f), -90f, 360f, false, tl, arcSize, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round))
                     drawArc(
-                        Brush.sweepGradient(listOf(Brand.GoldLight, Color(0xFFF2C45A), Brand.GoldLight)),
+                        Brush.sweepGradient(listOf(accA, accB, accA)),
                         -90f, 360f * p, false, tl, arcSize,
                         style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round),
                     )
@@ -301,7 +306,7 @@ private fun Hero(
                     )
                     if (nextTime != null) {
                         Text(
-                            "Giriş $nextTime", color = Brand.GoldLight, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                            "Giriş $nextTime", color = app.namaztakip.ui.theme.LocalAccentOnDark.current, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
@@ -329,7 +334,7 @@ private fun Hero(
                             Text(d.timeText(v), color = fg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             Text(
                                 if (v.isPrayer && v in prayed) "✓" else "·",
-                                color = if (isNext) v.tint() else Brand.GoldLight,
+                                color = if (isNext) v.tint() else app.namaztakip.ui.theme.LocalAccentOnDark.current,
                                 style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                             )
                         }
@@ -514,7 +519,7 @@ private fun RamadanCard(today: PrayerDay, days: List<PrayerDay>, now: ZonedDateT
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Ramazan", style = MaterialTheme.typography.labelLarge, color = Brand.GoldLight)
+            Text("Ramazan", style = MaterialTheme.typography.labelLarge, color = app.namaztakip.ui.theme.LocalAccentOnDark.current)
             Text(label, style = MaterialTheme.typography.titleMedium, color = Color.White)
         }
         Text(

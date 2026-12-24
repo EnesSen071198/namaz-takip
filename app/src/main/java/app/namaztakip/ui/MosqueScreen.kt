@@ -230,6 +230,9 @@ private fun MosqueDetail(index: Int, onIndex: (Int) -> Unit) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InfoRow("Yapım", m.year)
                 m.architect?.let { InfoRow("Mimar", it) }
+                Regex("\\b(\\d{3,4})\\b").find(m.year)?.groupValues?.get(1)?.toIntOrNull()
+                    ?.takeIf { it in 600..java.time.LocalDate.now().year }
+                    ?.let { y -> InfoRow("Yaşı", "Yaklaşık ${java.time.LocalDate.now().year - y} yıllık") }
                 InfoRow("Konum", "${m.city}, ${m.country}")
                 Spacer(Modifier.height(4.dp))
                 Text(m.info, style = MaterialTheme.typography.bodyLarge)
@@ -247,6 +250,13 @@ private fun MosqueDetail(index: Int, onIndex: (Int) -> Unit) {
             Spacer(Modifier.padding(4.dp))
             Text("Haritada göster")
         }
+        OutlinedButton(
+            onClick = {
+                val uri = Uri.parse("https://tr.wikipedia.org/w/index.php?search=" + Uri.encode(m.name))
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Vikipedi'de daha fazlasını oku") }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = { onIndex((index - 1 + Mosques.list.size) % Mosques.list.size) }, modifier = Modifier.weight(1f)) {
                 Text("‹ Önceki")

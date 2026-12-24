@@ -94,7 +94,7 @@ fun ExploreScreen(vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(span = { GridItemSpan(2) }) { ScreenTitle("Keşfet") }
+        item(span = { GridItemSpan(2) }) { ScreenTitle("Keşfet", subtitle = "Bilgi, dua ve ilham", emoji = "✨") }
         items(ExploreSection.entries) { s ->
             val subtitle = when (s) {
                 ExploreSection.ESMA -> EsmaulHusna.forDate().name

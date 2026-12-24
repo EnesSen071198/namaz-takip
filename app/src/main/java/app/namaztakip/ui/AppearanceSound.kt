@@ -83,6 +83,29 @@ fun AppearanceCard() {
                     }
                 }
             }
+            Text("Vurgu rengi", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            val accent by ThemeStore.accent.collectAsState()
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                app.namaztakip.ui.theme.Accent.entries.forEach { a ->
+                    val sel = a == accent
+                    val col = if (a == app.namaztakip.ui.theme.Accent.TEMA) Color(theme.accent) else Color(a.light)
+                    Column(
+                        Modifier.width(62.dp).clip(RoundedCornerShape(14.dp)).clickable { ThemeStore.set(context, a = a) }.padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape)
+                                .background(if (a == app.namaztakip.ui.theme.Accent.TEMA) Brush.sweepGradient(listOf(Color(theme.primary), col, Color(theme.primary))) else Brush.linearGradient(listOf(col, Color(a.dark))))
+                                .border(if (sel) 3.dp else 0.dp, if (sel) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) { if (sel) Text("✓", color = Color.White, fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.height(4.dp))
+                        Text(a.label, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+            Text("Görünüm", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeMode.entries.forEach { m ->
                     FilterChip(selected = mode == m, onClick = { ThemeStore.set(context, m = m) }, label = { Text(m.label) })

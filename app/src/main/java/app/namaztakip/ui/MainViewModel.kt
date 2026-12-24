@@ -229,6 +229,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Takvimden geçmiş bir güne kıldım kaydı girme. */
+    fun setPrayedOn(date: LocalDate, vakit: Vakit, prayed: Boolean) {
+        viewModelScope.launch {
+            repo.setPrayed(date.toString(), vakit, prayed)
+            if (date == LocalDate.now()) WidgetUpdater.updateAll(getApplication())
+        }
+    }
+
     fun setNotifyAt(v: Vakit, enabled: Boolean) = viewModelScope.launch {
         repo.settings.setNotifyAt(v, enabled)
         AlarmScheduler.scheduleAll(getApplication())
