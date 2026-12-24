@@ -13,12 +13,20 @@ data class SoundOption(val key: String, val label: String, val group: String, va
 object Sounds {
     val options = listOf(
         SoundOption("default", "Telefonun bildirim sesi", "Sistem"),
-        SoundOption("ezan_istanbul", "Ezan · İstanbul", "Ezan", "Wikimedia Commons, CC0"),
         SoundOption("ezan_mekke", "Ezan · Mekke, Mescid-i Haram", "Ezan", "Wikimedia Commons, CC BY 3.0"),
         SoundOption("ezan_halep", "Ezan · Sabah Fahri (Halep)", "Ezan", "Wikimedia Commons, kamu malı"),
-        SoundOption("ezan_kazablanka", "Ezan · Kazablanka, II. Hasan Camii", "Ezan", "Wikimedia Commons, CC BY-SA 4.0"),
         SoundOption("ezan_kazakistan", "Ezan · Kazakistan, Şalkar", "Ezan", "Wikimedia Commons, CC BY-SA 4.0"),
         SoundOption("ezan_malmo", "Ezan · Malmö, bayram sabahı", "Ezan", "Wikimedia Commons, CC BY 3.0"),
+        SoundOption("snd_kanun_hicaz", "Kanun · Hicaz", "Makam ezgileri"),
+        SoundOption("snd_kanun_nihavend", "Kanun · Nihavend", "Makam ezgileri"),
+        SoundOption("snd_ud_rast", "Ud · Rast", "Makam ezgileri"),
+        SoundOption("snd_ud_saba", "Ud · Saba", "Makam ezgileri"),
+        SoundOption("snd_ney_ussak", "Ney · Uşşak", "Makam ezgileri"),
+        SoundOption("snd_ney_segah", "Ney · Segâh", "Makam ezgileri"),
+        SoundOption("snd_kase", "Kristal kâse", "Sakin sesler"),
+        SoundOption("snd_arp", "Arp esintisi", "Sakin sesler"),
+        SoundOption("snd_kutu", "Müzik kutusu", "Sakin sesler"),
+        SoundOption("snd_marimba", "Ahşap tınısı", "Sakin sesler"),
         SoundOption("snd_ney", "Ney esintisi", "Sakin sesler"),
         SoundOption("snd_sabah", "Hicaz melodisi", "Sakin sesler"),
         SoundOption("snd_can", "Yumuşak çan", "Sakin sesler"),
@@ -30,7 +38,11 @@ object Sounds {
     private fun prefs(c: Context) = c.getSharedPreferences("sound", Context.MODE_PRIVATE)
 
     /** Seçili ses anahtarı veya "custom". */
-    fun selected(c: Context): String = prefs(c).getString("key", "default")!!
+    fun selected(c: Context): String {
+        val k = prefs(c).getString("key", "default")!!
+        // Kaldırılan bir ses seçiliyse telefonun varsayılan sesine dön.
+        return if (k in listOf("default", "silent", "custom") || rawId(c, k) != 0) k else "default"
+    }
     fun customUri(c: Context): Uri? = prefs(c).getString("custom", null)?.let(Uri::parse)
     fun customName(c: Context): String? = prefs(c).getString("custom_name", null)
 

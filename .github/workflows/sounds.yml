@@ -33,10 +33,8 @@ jobs:
             ls -la app/src/main/res/raw/$name.ogg
             sleep 5
           }
-          dl ezan_istanbul "Adhan in Istanbul.webm" 0
           dl ezan_mekke "Adhan, Great Mosque of Mecca - Jan 21, 2013.webm" 0
           dl ezan_halep "Call to prayer by Sabah Fakhry.mp3" 0
-          dl ezan_kazablanka "Llamada a oración Mezquita Hassan II.wav" 0
           dl ezan_kazakistan "Adhan in Shalqar mosque.webm" 0
           dl ezan_malmo "Eid al-Fitr Fajr azan at Malmö Mosque - 19 August 2012.webm" 0
           du -sh app/src/main/res/raw
