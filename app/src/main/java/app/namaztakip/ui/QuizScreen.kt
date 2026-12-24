@@ -50,13 +50,13 @@ private const val ROUND = 10
 
 private class RoundQ(val q: Question, val options: List<String>, val correct: Int)
 
-private fun newRound(category: QuizCategory?): List<RoundQ> =
-    QuizBank.of(category).shuffled().take(ROUND).map { q ->
+private fun newRound(category: QuizCategory?, fresh: Boolean = false): List<RoundQ> =
+    (if (fresh) QuizBank.fresh else QuizBank.of(category)).shuffled().take(ROUND).map { q ->
         val opts = q.options.shuffled()
         RoundQ(q, opts, opts.indexOf(q.options[q.answer]))
     }
 
-private fun bestKey(c: QuizCategory?) = "best_${c?.name ?: "MIX"}"
+private fun bestKey(c: QuizCategory?, fresh: Boolean = false) = if (fresh) "best_FRESH" else "best_${c?.name ?: "MIX"}"
 
 @Composable
 fun QuizScreen() {
@@ -68,8 +68,9 @@ fun QuizScreen() {
     var score by remember { mutableIntStateOf(0) }
     var picked by remember { mutableStateOf<Int?>(null) }
 
-    fun start(c: QuizCategory?) {
-        category = c; round = newRound(c); index = 0; score = 0; picked = null
+    var fresh by remember { mutableStateOf(false) }
+    fun start(c: QuizCategory?, f: Boolean = false) {
+        category = c; fresh = f; round = newRound(c, f); index = 0; score = 0; picked = null
     }
 
     val r = round
@@ -89,9 +90,14 @@ fun QuizScreen() {
                 )
             }
             item(span = { GridItemSpan(2) }) {
+                val best = prefs.getInt(bestKey(null, true), -1)
+                GridTile("Yeni sorular", "${QuizBank.fresh.size} yeni soru eklendi", TilePalette.of(0), height = 120.dp,
+                    badge = if (best >= 0) "En iyi $best/$ROUND" else "YENİ", highlighted = best < 0, top = { TileEmoji("✨") }) { start(null, true) }
+            }
+            item(span = { GridItemSpan(2) }) {
                 val best = prefs.getInt(bestKey(null), -1)
                 GridTile("Karışık", "${QuizBank.all.size} soru · tüm kategoriler", TilePalette.of(6), height = 120.dp,
-                    badge = if (best >= 0) "En iyi $best/$ROUND" else null, top = { TileEmoji("🎲") }) { start(null) }
+                    badge = if (best >= 0) "En iyi $best/$ROUND" else null, top = { TileEmoji("📚") }) { start(null) }
             }
             items(QuizCategory.entries.size) { i ->
                 val c = QuizCategory.entries[i]
@@ -104,9 +110,9 @@ fun QuizScreen() {
     }
 
     if (index >= r.size) {
-        val best = prefs.getInt(bestKey(category), -1)
+        val best = prefs.getInt(bestKey(category, fresh), -1)
         val isRecord = score > best
-        if (isRecord) prefs.edit().putInt(bestKey(category), score).apply()
+        if (isRecord) prefs.edit().putInt(bestKey(category, fresh), score).apply()
         Column(
             Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -124,7 +130,7 @@ fun QuizScreen() {
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(24.dp))
-            Button(onClick = { start(category) }, modifier = Modifier.fillMaxWidth()) { Text("Tekrar oyna") }
+            Button(onClick = { start(category, fresh) }, modifier = Modifier.fillMaxWidth()) { Text("Tekrar oyna") }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { round = null }, modifier = Modifier.fillMaxWidth()) { Text("Kategori seç") }
         }
