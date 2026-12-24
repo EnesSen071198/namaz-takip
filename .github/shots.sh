@@ -3,7 +3,7 @@ set -x
 mkdir -p shots
 P=com.enessen.salahly
 A=$P/app.namaztakip.ui.MainActivity
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/qa/app-qa.apk
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow

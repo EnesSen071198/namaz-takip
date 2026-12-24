@@ -14,7 +14,7 @@ android {
         applicationId = "com.enessen.salahly"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
+        versionCode = 16
         versionName = "1.3.0"
     }
 
@@ -42,8 +42,17 @@ android {
         }
         release {
             // Play için: AAB imzasız derlenir, yükleme anahtarıyla (upload key) ayrıca imzalanır.
-            isMinifyEnabled = false
+            // R8: kod küçültme + karartma (Play "DEX kodu optimizasyonu" uyarısı için).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("upload")?.let { signingConfig = it }
+        }
+        // Emülatörde R8'li sürümü denemek için: release ile aynı, debug anahtarıyla imzalı.
+        create("qa") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
