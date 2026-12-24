@@ -56,6 +56,8 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
                 }
             }
         }
+        item { AppearanceCard() }
+        item { SoundCard() }
         item { PermissionSection() }
         item { PinnedCard(settings.pinned, vm::setPinned) }
         item {

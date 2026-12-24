@@ -52,7 +52,7 @@ object Notifications {
                 .putExtra("minutes", minutes),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val builder = NotificationCompat.Builder(context, NamazApp.CHANNEL_ALARM)
+        val builder = NotificationCompat.Builder(context, Sounds.alarmChannel(context))
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(alarmTitle(v, minutes))
             .setContentText("${v.label}: $timeText")
@@ -88,7 +88,7 @@ object Notifications {
     fun showAt(context: Context, v: Vakit, date: String, timeText: String, place: String) {
         val title = if (v == Vakit.GUNES) "Güneş doğdu" else "${v.prayerLabel} namazı vakti girdi"
         val text = if (v == Vakit.GUNES) "Sabah namazı vakti çıktı · $timeText" else "$timeText · $place"
-        val builder = base(context, NamazApp.CHANNEL_VAKIT, title, text)
+        val builder = base(context, Sounds.vakitChannel(context), title, text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
         if (v.isPrayer) {

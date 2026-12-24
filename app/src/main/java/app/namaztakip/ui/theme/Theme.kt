@@ -6,6 +6,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -75,13 +77,84 @@ val CountdownStyle = TextStyle(
     fontFeatureSettings = "tnum",
 )
 
+/** Kullanıcının seçebildiği renk temaları. */
+enum class AppTheme(
+    val label: String,
+    val primary: Long, val primaryDark: Long,
+    val container: Long, val containerDark: Long,
+    val background: Long, val backgroundDark: Long,
+    val accent: Long,
+    /** null: vakte göre gökyüzü */
+    val hero: List<Long>?,
+) {
+    ZUMRUT("Zümrüt", 0xFF0F5C45, 0xFF63CFA2, 0xFFDCEFE6, 0xFF1B3F33, 0xFFF6F4EF, 0xFF0B1310, 0xFFA8812A, null),
+    SAFAK("Şafak", 0xFF6B3E8F, 0xFFD3AFF2, 0xFFEEE2F7, 0xFF3A2650, 0xFFF8F4F9, 0xFF120D18, 0xFFE07A3F,
+        listOf(0xFF1B1446, 0xFF5A2A6E, 0xFFE07D4F)),
+    GECE("Gece Mavisi", 0xFF23408E, 0xFFA9C2FF, 0xFFDDE5F8, 0xFF1F2D52, 0xFFF3F5FA, 0xFF0A0F1C, 0xFFC9A24A,
+        listOf(0xFF060B1E, 0xFF13224A, 0xFF2E4A86)),
+    KUM("Çöl Kumu", 0xFF8A5A1E, 0xFFF0C27E, 0xFFF4E6D0, 0xFF46331A, 0xFFFAF6EF, 0xFF15100A, 0xFF0F5C45,
+        listOf(0xFF5B3A17, 0xFFA8702E, 0xFFE3B36B)),
+    GUL("Gül Kurusu", 0xFF9C3D5A, 0xFFF4AFC4, 0xFFF7E1E8, 0xFF4E2232, 0xFFFBF5F6, 0xFF170D11, 0xFFB8860B,
+        listOf(0xFF4A1A2C, 0xFF8E3E5C, 0xFFD98BA0)),
+    OKYANUS("Okyanus", 0xFF0E6E78, 0xFF7FD8DF, 0xFFD6F0F1, 0xFF15414A, 0xFFF2F8F8, 0xFF081314, 0xFFC9A24A,
+        listOf(0xFF052A33, 0xFF0E6E78, 0xFF4DB3B8)),
+}
+
+enum class ThemeMode(val label: String) { SYSTEM("Sistem"), LIGHT("Açık"), DARK("Koyu") }
+
+object ThemeStore {
+    val theme = kotlinx.coroutines.flow.MutableStateFlow(AppTheme.ZUMRUT)
+    val mode = kotlinx.coroutines.flow.MutableStateFlow(ThemeMode.SYSTEM)
+    fun load(c: android.content.Context) {
+        val p = c.getSharedPreferences("theme", android.content.Context.MODE_PRIVATE)
+        theme.value = AppTheme.entries.firstOrNull { it.name == p.getString("theme", null) } ?: AppTheme.ZUMRUT
+        mode.value = ThemeMode.entries.firstOrNull { it.name == p.getString("mode", null) } ?: ThemeMode.SYSTEM
+    }
+    fun set(c: android.content.Context, t: AppTheme? = null, m: ThemeMode? = null) {
+        t?.let { theme.value = it }; m?.let { mode.value = it }
+        c.getSharedPreferences("theme", android.content.Context.MODE_PRIVATE).edit()
+            .putString("theme", theme.value.name).putString("mode", mode.value.name).apply()
+    }
+}
+
+private fun schemeFor(t: AppTheme, dark: Boolean) = if (t == AppTheme.ZUMRUT) { if (dark) Dark else Light } else if (!dark) Light.copy(
+    primary = Color(t.primary), primaryContainer = Color(t.container),
+    onPrimaryContainer = Color(t.primary).copy(alpha = 1f).let { lerpColor(it, Color.Black, 0.55f) },
+    secondary = Color(t.accent), tertiary = Color(t.accent),
+    background = Color(t.background), surface = Color(t.background),
+) else Dark.copy(
+    primary = Color(t.primaryDark), onPrimary = lerpColor(Color(t.primary), Color.Black, 0.6f),
+    primaryContainer = Color(t.containerDark), onPrimaryContainer = lerpColor(Color(t.primaryDark), Color.White, 0.6f),
+    background = Color(t.backgroundDark), surface = Color(t.backgroundDark),
+    surfaceContainerLowest = lerpColor(Color(t.backgroundDark), Color.Black, 0.3f),
+    surfaceContainerLow = lerpColor(Color(t.backgroundDark), Color(t.containerDark), 0.25f),
+    surfaceContainer = lerpColor(Color(t.backgroundDark), Color(t.containerDark), 0.4f),
+    surfaceContainerHigh = lerpColor(Color(t.backgroundDark), Color(t.containerDark), 0.5f),
+    surfaceContainerHighest = lerpColor(Color(t.backgroundDark), Color(t.containerDark), 0.5f),
+)
+
+private fun lerpColor(a: Color, b: Color, f: Float) = androidx.compose.ui.graphics.lerp(a, b, f)
+
+/** Ana sayfa başlık rengi: temanın kendi geçişi ya da vakte göre gökyüzü. */
+val LocalHero = androidx.compose.runtime.staticCompositionLocalOf<List<Long>?> { null }
+
+@Composable
+fun isAppDark(): Boolean {
+    val mode by ThemeStore.mode.collectAsState()
+    return when (mode) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
+}
+
 @Composable
 fun SalahlyTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
-        typography = AppTypography,
-        content = content,
-    )
+    val t by ThemeStore.theme.collectAsState()
+    val dark = isAppDark()
+    androidx.compose.runtime.CompositionLocalProvider(LocalHero provides t.hero) {
+        MaterialTheme(
+            colorScheme = schemeFor(t, dark),
+            typography = AppTypography,
+            content = content,
+        )
+    }
 }
 
 /** Günün saatine göre kahraman alanı gökyüzü renkleri. */

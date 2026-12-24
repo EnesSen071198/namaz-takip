@@ -224,7 +224,8 @@ private fun Hero(
 ) {
     val white = Color.White
     val night = current == Vakit.YATSI || current == null || current == Vakit.IMSAK
-    Box(Modifier.fillMaxWidth().background(skyFor(current))) {
+    val heroColors = app.namaztakip.ui.theme.LocalHero.current
+    Box(Modifier.fillMaxWidth().background(heroColors?.let { h -> Brush.verticalGradient(h.map { Color(it) }) } ?: skyFor(current))) {
         // Yıldızlar, parıltı ve alt kısımda cami silueti
         Canvas(Modifier.matchParentSize()) {
             val glow = Offset(size.width * 0.5f, size.height * 0.36f)

@@ -20,6 +20,7 @@ class NamazApp : Application() {
     override fun onCreate() {
         super.onCreate()
         repo = Repository(this)
+        app.namaztakip.ui.theme.ThemeStore.load(this)
         createChannels()
         schedulePeriodicRefresh()
     }
@@ -27,16 +28,11 @@ class NamazApp : Application() {
     private fun createChannels() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_VAKIT, "Vakit girişi", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Namaz vakti girdiğinde bildirim"
-            }
-        )
-        nm.createNotificationChannel(
             NotificationChannel(CHANNEL_BEFORE, "Vakit yaklaşıyor", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Vakte X dakika kala hatırlatma"
             }
         )
-        createAlarmChannel(nm)
+        app.namaztakip.alarm.Sounds.ensureChannels(this)
         nm.deleteNotificationChannel("pinned")
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_PIN, "Sabit vakit bildirimi", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -44,27 +40,6 @@ class NamazApp : Application() {
                 setShowBadge(false)
                 setSound(null, null)
                 enableVibration(false)
-            }
-        )
-    }
-
-    private fun createAlarmChannel(nm: NotificationManager) {
-        val sound = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
-            ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALARM, "Alarm (çalar saat)", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Kapatılana kadar çalan vakit alarmı"
-                setSound(
-                    sound,
-                    android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build(),
-                )
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 800, 400, 800)
-                setBypassDnd(true)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
         )
     }

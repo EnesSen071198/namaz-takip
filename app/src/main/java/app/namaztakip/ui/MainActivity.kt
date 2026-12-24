@@ -93,7 +93,7 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
 
     // Renkli başlıklı ekranlarda (konum, ana sayfa) durum çubuğu simgeleri beyaz olsun.
     val view = androidx.compose.ui.platform.LocalView.current
-    val dark = isSystemInDarkTheme()
+    val dark = app.namaztakip.ui.theme.isAppDark()
     androidx.compose.runtime.SideEffect {
         val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
         val lightIcons = choosingLocation || tab == Tab.TIMES || dark
