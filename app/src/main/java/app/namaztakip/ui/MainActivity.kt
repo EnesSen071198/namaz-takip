@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 enum class Tab(val label: String, val icon: ImageVector) {
     TIMES("Vakitler", Icons.Default.Home),
     TRACK("Takip", Icons.Default.DateRange),
+    QURAN("Kur'an", QuranIcon),
     EXPLORE("Keşfet", Icons.Default.Star),
     QIBLA("Kıble", Icons.Default.Place),
     SETTINGS("Ayarlar", Icons.Default.Settings),
@@ -160,6 +161,7 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
                     onNavigate = { t, section -> vm.exploreSection.value = section; tab = t },
                 )
                 Tab.TRACK -> TrackingScreen(vm)
+                Tab.QURAN -> QuranScreen()
                 Tab.EXPLORE -> ExploreScreen(vm)
                 Tab.QIBLA -> QiblaScreen()
                 Tab.SETTINGS -> SettingsScreen(vm, s, onLocation = { choosingLocation = true })
