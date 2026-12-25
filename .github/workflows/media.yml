@@ -1,0 +1,93 @@
+name: Media content
+
+# Kur'an radyo listesini (mp3quran.net API) ve serbest lisanslı Kâbe / Mekke / Medine
+# fotoğraflarını (Wikimedia Commons) indirip uygulamaya gömer. Lisansı NC/ND olanlar alınmaz.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/media.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q imagemagick
+      - name: Download
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.parse, urllib.request, subprocess
+          UA = {"User-Agent": "Salahly-build/1.4 (open-source Android prayer app; github.com/EnesSen071198)"}
+          def get(url, binary=False):
+              for a in range(5):
+                  try:
+                      d = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90).read()
+                      return d if binary else json.loads(d)
+                  except Exception as e:
+                      print("retry", url[:100], e); time.sleep(5 * (a + 1))
+              return None
+
+          os.makedirs("app/src/main/assets/wallpapers", exist_ok=True)
+
+          # 1) Kur'an radyoları
+          for lang, out in (("eng", "radios_en.json"), ("ar", "radios_ar.json")):
+              d = get(f"https://mp3quran.net/api/v3/radios?language={lang}")
+              if d:
+                  json.dump(d.get("radios", []), open(f"app/src/main/assets/{out}", "w"), ensure_ascii=False)
+                  print(lang, len(d.get("radios", [])))
+
+          # 2) Duvar kağıdı fotoğrafları: ilgili Vikipedi maddelerindeki görseller
+          titles = ["Kaaba", "Great Mosque of Mecca", "Prophet's Mosque", "Mecca", "Medina", "Black Stone", "Mount Arafat", "Hajj"]
+          names = []
+          for t in titles:
+              d = get("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+                  {"action": "query", "format": "json", "titles": t, "prop": "images", "imlimit": 60}))
+              for p in (d or {}).get("query", {}).get("pages", {}).values():
+                  names += [i["title"] for i in p.get("images", []) if i["title"].lower().endswith((".jpg", ".jpeg"))]
+              time.sleep(2)
+          names = list(dict.fromkeys(names))
+          print("candidates", len(names))
+          credits = []
+          for i in range(0, len(names), 40):
+              d = get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
+                  "action": "query", "format": "json", "titles": "|".join(names[i:i + 40]),
+                  "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1440}))
+              for p in (d or {}).get("query", {}).get("pages", {}).values():
+                  ii = (p.get("imageinfo") or [{}])[0]
+                  meta = ii.get("extmetadata", {})
+                  lic = meta.get("LicenseShortName", {}).get("value", "")
+                  if not lic or "NC" in lic or "ND" in lic or "Fair" in lic or "fair" in lic: continue
+                  if ii.get("width", 0) < 1600 or ii.get("height", 0) < 1000: continue
+                  import re
+                  artist = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip()[:80]
+                  credits.append({"title": p["title"], "url": ii.get("thumburl"), "license": lic, "artist": artist,
+                                  "page": ii.get("descriptionurl")})
+              time.sleep(2)
+          print("usable", len(credits))
+          out = []
+          for n, c in enumerate(credits[:24]):
+              data = get(c["url"], True)
+              time.sleep(2)
+              if not data: continue
+              fn = f"w{n:02d}.jpg"
+              open("/tmp/w.jpg", "wb").write(data)
+              subprocess.run(["convert", "/tmp/w.jpg", "-resize", "1440x1440>", "-quality", "82", "-strip",
+                              f"app/src/main/assets/wallpapers/{fn}"], check=True)
+              c["file"] = fn
+              out.append(c)
+              print(fn, c["title"], c["license"])
+          json.dump(out, open("app/src/main/assets/wallpapers/credits.json", "w"), ensure_ascii=False, indent=1)
+          PY
+          du -sh app/src/main/assets/wallpapers; ls app/src/main/assets/
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898277+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets
+          git diff --cached --quiet || git commit -m "Radyo listesi ve duvar kağıtları"
+          git pull --rebase origin main
+          git push
