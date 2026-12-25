@@ -107,6 +107,16 @@ object Notifications {
         notify(context, idBefore(v), base(context, NamazApp.CHANNEL_BEFORE, title, text))
     }
 
+    /** Kerahat vakti başladı: bu sürede namaz kılınmaz. */
+    fun showKerahat(context: Context, index: Int, endText: String) {
+        val name = when (index) { 0 -> "Güneş doğuyor"; 1 -> "Güneş tepede (istiva)"; else -> "Güneş batıyor" }
+        val text = if (index == 2) "$endText'e kadar namaz kılınmaz. O günün ikindisi kılınmadıysa kılınabilir."
+            else "$endText'e kadar namaz kılınmaz."
+        notify(context, 60 + index, base(context, NamazApp.CHANNEL_KERAHAT, "⚠️ Kerahat vakti · $name", text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setTimeoutAfter(50 * 60_000L))
+    }
+
     fun cancel(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(id)
 
     private fun base(context: Context, channel: String, title: String, text: String) =

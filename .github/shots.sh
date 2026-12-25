@@ -29,7 +29,7 @@ adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled2 2
 adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled3 2
-for t in TRACK QURAN EXPLORE QIBLA SETTINGS; do
+for t in TRACK QURAN QIBLA GUNLER EXPLORE SETTINGS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab $t
   shot "3-$t" 4
@@ -39,8 +39,29 @@ adb shell am start -W -n $A --es tab TRACK
 sleep 4
 adb shell input swipe 540 1700 540 1100 400
 shot 3-TRACK-cal 2
+adb shell input swipe 540 1700 540 900 400
+shot 3-TRACK-stats 2
+adb shell input swipe 540 1700 540 900 400
+shot 3-TRACK-stats2 2
+adb shell input swipe 540 900 540 1700 400
+adb shell input swipe 540 900 540 1700 400
 adb shell input tap 540 1300
 shot 3-TRACK-day 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab GUNLER
+sleep 4
+adb shell input tap 540 640
+shot 3-GUNLER-detail 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section KERAHAT
+sleep 4
+adb shell input swipe 540 1700 540 800 400
+shot 8-KERAHAT-2 2
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section DUVAR
+sleep 5
+adb shell input tap 540 900
+shot 8-DUVAR-detail 3
 adb shell am force-stop $P
 adb shell am start -W -n $A --es tab SETTINGS
 sleep 4
@@ -48,7 +69,7 @@ adb shell input swipe 540 1800 540 700 400
 shot 3-SETTINGS-2 2
 adb shell input swipe 540 1800 540 700 400
 shot 3-SETTINGS-3 2
-for s in ZIKIR ESMA NAFILE DAILY MOSQUE QUIZ FIKIH DUALAR GUNLER PEYGAMBER HADIS; do
+for s in KERAHAT RADYO DUVAR ZIKIR ESMA NAFILE DAILY MOSQUE QUIZ FIKIH DUALAR GUNLER PEYGAMBER HADIS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab EXPLORE --es section $s
   shot "8-$s" 5

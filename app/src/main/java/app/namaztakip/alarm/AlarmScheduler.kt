@@ -22,6 +22,12 @@ object AlarmScheduler {
     const val TYPE_PIN = "pin"
     const val TYPE_SILENT_ON = "silent_on"
     const val TYPE_SILENT_OFF = "silent_off"
+    const val TYPE_KERAHAT = "kerahat"
+
+    /** Kerahat bildirimi açık mı (varsayılan açık). */
+    fun kerahatEnabled(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("kerahat_notif", true)
+    fun setKerahatEnabled(c: Context, on: Boolean) =
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("kerahat_notif", on).apply()
 
     const val EXTRA_VAKIT = "vakit"
     const val EXTRA_TYPE = "type"
@@ -44,6 +50,21 @@ object AlarmScheduler {
         val now = ZonedDateTime.now()
 
         schedulePinSwitch(context, days, settings.pinned)
+
+        // Kerahat vakitleri: başlangıçta uyarı
+        val kerahatOn = kerahatEnabled(context)
+        for (dayIdx in 0 until DAYS) {
+            val day = days.getOrNull(dayIdx)
+            val list = day?.let { app.namaztakip.content.Nafile.kerahat(it) } ?: emptyList()
+            for (i in 0 until 3) {
+                val code = 2000 + dayIdx * 10 + i
+                val k = list.getOrNull(i)
+                if (kerahatOn && day != null && k != null && k.start.isAfter(now)) {
+                    set(context, code, k.start.toInstant().toEpochMilli(), Vakit.GUNES, TYPE_KERAHAT, day.date,
+                        k.end.toLocalTime().toString().take(5), i)
+                } else cancel(context, code)
+            }
+        }
 
         for (dayIdx in 0 until DAYS) {
             val day = days.getOrNull(dayIdx)

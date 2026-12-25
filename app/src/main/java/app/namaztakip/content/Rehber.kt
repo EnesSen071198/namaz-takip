@@ -138,7 +138,9 @@ object Hadisler {
     )
 }
 
-data class DiniGun(val name: String, val date: LocalDate, val emoji: String, val days: Int = 1)
+data class DiniGun(val name: String, val date: LocalDate, val emoji: String, val days: Int = 1) {
+    val info: String get() = DiniGunler.info.entries.firstOrNull { name.startsWith(it.key) }?.value.orEmpty()
+}
 
 /** Diyanet İşleri Başkanlığı 2027 dinî günler takvimi. */
 object DiniGunler {
@@ -157,6 +159,23 @@ object DiniGunler {
         DiniGun("Üç Aylar başlangıcı", LocalDate.of(2027, 11, 29), "🌙"),
         DiniGun("Regâib Kandili", LocalDate.of(2027, 12, 2), "🕯️"),
         DiniGun("Miraç Kandili", LocalDate.of(2027, 12, 24), "🌌"),
+    )
+
+    /** Her günün kısa açıklaması (Diyanet ilmihal ve dinî günler rehberinden özetlenmiştir). */
+    val info = linkedMapOf(
+        "Miraç" to "Peygamberimizin (s.a.v.) Mescid-i Haram'dan Mescid-i Aksâ'ya götürüldüğü (İsrâ) ve oradan göklere yükseltildiği (Mi'râc) gecedir. Beş vakit namaz bu gece farz kılınmış, Bakara sûresinin son iki ayeti bu gece bildirilmiştir. Recep ayının 27. gecesine denk gelir. Gece namaz, Kur'an, dua ve tövbe ile ihya edilir.",
+        "Berat" to "Şaban ayının 15. gecesidir. \"Berat\" kurtuluş ve aklanma demektir. Allah'ın rahmet ve mağfiretinin bol olduğu, tövbe ve duaların kabulünün umulduğu bir gece olarak bilinir. Geceyi ibadetle, ertesi günü oruçla geçirmek güzel karşılanmıştır.",
+        "Ramazan başlangıcı" to "Kur'an-ı Kerim'in indirildiği ve orucun farz kılındığı mübarek ayın ilk günüdür. İlk teravih namazı bir önceki akşam kılınır, ilk sahura bu gecenin sonunda kalkılır. Ramazan; oruç, mukabele, sadaka ve paylaşma ayıdır.",
+        "Kadir" to "Kur'an'ın indirilmeye başlandığı gecedir. Kadir sûresinde \"bin aydan daha hayırlı\" olduğu bildirilir. Ramazan'ın son on gecesinde aranması tavsiye edilmiş, Türkiye'de 27. gece olarak ihya edilir. Namaz, Kur'an, zikir ve dua ile geçirilir.",
+        "Ramazan Bayramı Arefesi" to "Bayramdan önceki gündür. Fıtır sadakası (fitre) en geç bayram namazından önce verilmelidir. Bayram hazırlıkları yapılır, kabir ziyaretleri ve yakınları arama gelenekleri yaşatılır.",
+        "Ramazan Bayramı" to "Ramazan orucunu tamamlamanın sevinciyle kutlanan, Şevval ayının ilk üç günüdür. Bayram namazı güneş doğduktan yaklaşık 45 dakika sonra camide cemaatle kılınır. Bayramlaşma, büyükleri ziyaret, küslerin barışması ve çocukları sevindirmek bu günlerin güzel adetlerindendir.",
+        "Kurban Bayramı Arefesi" to "Zilhicce ayının 9. günüdür; hacılar bu gün Arafat'ta vakfe yapar. Arefe günü sabah namazından başlayarak bayramın dördüncü günü ikindi namazına kadar 23 vakit farz namazdan sonra teşrik tekbiri getirilir: \"Allâhü ekber Allâhü ekber, lâ ilâhe illallâhü vallâhü ekber, Allâhü ekber ve lillâhi'l-hamd.\"",
+        "Kurban Bayramı" to "Hz. İbrahim'in Allah'a teslimiyetini anan, kurban ibadetinin yerine getirildiği dört gündür. Kurban, bayram namazından sonra kesilir ve üçüncü günün akşamına kadar kesilebilir. Etin bir kısmı ihtiyaç sahiplerine dağıtılır.",
+        "Hicrî Yılbaşı" to "Peygamberimizin Mekke'den Medine'ye hicretini başlangıç alan Hicrî takvimin ilk günüdür (1 Muharrem). Hz. Ömer döneminde takvimin başlangıcı olarak kabul edilmiştir.",
+        "Aşure" to "Muharrem ayının 10. günüdür. Bu günü bir gün öncesi ya da sonrasıyla birlikte oruçla geçirmek sünnettir. Hz. Nuh'un gemisinin karaya oturduğu, Hz. Musa'nın Firavun'dan kurtulduğu gün olarak anılır; Kerbelâ hadisesi de bu güne denk gelir. Aşure tatlısı pişirilip komşularla paylaşılır.",
+        "Mevlid" to "Peygamberimiz Hz. Muhammed'in (s.a.v.) dünyaya teşrif ettiği gecedir (Rebîülevvel'in 12. gecesi, 571). Onun hayatını, ahlakını ve sünnetini hatırlamak, salavat getirmek ve mevlid okumak bu gecenin güzel adetlerindendir.",
+        "Üç Aylar" to "Recep, Şaban ve Ramazan aylarına \"üç aylar\" denir. Ramazan'a manevi hazırlık mevsimi olarak görülür; tövbe, nafile ibadet ve oruçla değerlendirilir. Peygamberimizin bu aylarda \"Allah'ım! Recep ve Şaban'ı bize mübarek kıl ve bizi Ramazan'a ulaştır\" diye dua ettiği rivayet edilir.",
+        "Regâib" to "Recep ayının ilk cuma gecesidir. \"Regâib\" çokça istenen, değerli şeyler demektir. Üç ayların ilk kandili olarak dua, tövbe ve nafile ibadetle ihya edilir.",
     )
 
     fun next(today: LocalDate = LocalDate.now()) = list.firstOrNull { !it.date.plusDays(it.days - 1L).isBefore(today) }

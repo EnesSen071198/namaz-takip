@@ -101,7 +101,7 @@ class Settings(private val context: Context) {
         districtId = this[K.districtId],
         districtName = this[K.districtName],
         notifyAt = Vakit.entries.associateWith { this[K.notify(it)] ?: it.isPrayer },
-        minutesBefore = Vakit.entries.associateWith { this[K.before(it)] ?: if (it.isPrayer) 15 else 0 },
+        minutesBefore = Vakit.entries.associateWith { this[K.before(it)] ?: if (it.isPrayer) 30 else 0 },
         alarmMinutes = Vakit.entries.associateWith { this[K.alarm(it)] ?: -1 },
         pinned = this[K.pinned] ?: true,
         silentFriday = this[K.silentFriday] ?: false,

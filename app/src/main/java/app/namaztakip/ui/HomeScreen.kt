@@ -151,6 +151,7 @@ fun HomeScreen(
                     return@Column
                 }
 
+                today?.let { KerahatBanner(it, now) { onNavigate(Tab.EXPLORE, ExploreSection.KERAHAT) } }
                 ShortcutsRow(onNavigate)
 
                 today?.let { day ->
@@ -182,7 +183,7 @@ fun HomeScreen(
                     NowCard(day, days.firstOrNull { it.date > day.date }, now) { onNavigate(Tab.EXPLORE, ExploreSection.NAFILE) }
                 }
 
-                QiblaAndDayRow(onQibla = { onNavigate(Tab.QIBLA, null) }, onDays = { onNavigate(Tab.EXPLORE, ExploreSection.GUNLER) })
+                QiblaAndDayRow(onQibla = { onNavigate(Tab.QIBLA, null) }, onDays = { onNavigate(Tab.GUNLER, null) })
                 WeekCard(history, streak) { onNavigate(Tab.TRACK, null) }
                 SureOfDayCard { onNavigate(Tab.QURAN, null) }
                 TesbihatCard { onNavigate(Tab.EXPLORE, ExploreSection.ZIKIR) }

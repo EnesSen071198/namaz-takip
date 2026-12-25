@@ -32,6 +32,11 @@ class NamazApp : Application() {
                 description = "Vakte X dakika kala hatırlatma"
             }
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_KERAHAT, "Kerahat vakti uyarısı", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Namaz kılınması mekruh olan vakit başladığında uyarır"
+            }
+        )
         app.namaztakip.alarm.Sounds.ensureChannels(this)
         nm.deleteNotificationChannel("pinned")
         nm.createNotificationChannel(
@@ -55,6 +60,7 @@ class NamazApp : Application() {
     companion object {
         const val CHANNEL_VAKIT = "vakit"
         const val CHANNEL_BEFORE = "before"
+        const val CHANNEL_KERAHAT = "kerahat"
         const val CHANNEL_ALARM = "alarm_v1"
         const val CHANNEL_PIN = "pinned_v2"
     }

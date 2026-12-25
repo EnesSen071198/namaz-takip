@@ -14,8 +14,8 @@ android {
         applicationId = "com.enessen.salahly"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.3.0"
+        versionCode = 17
+        versionName = "1.4.0"
     }
 
     signingConfigs {
@@ -90,4 +90,6 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.google.android.play:app-update-ktx:2.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-session:1.5.1")
 }

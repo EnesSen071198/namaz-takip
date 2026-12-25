@@ -138,25 +138,47 @@ fun HadisScreen() {
 }
 
 @Composable
-fun GunlerScreen() {
+fun GunlerScreen(asTab: Boolean = false) {
     val today = LocalDate.now()
     val next = DiniGunler.next(today)
     val fmt = DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", Locale.forLanguageTag("tr-TR"))
+    val context = LocalContext.current
+    var open by rememberSaveable { mutableIntStateOf(-1) }
+    fun addToCalendar(g: app.namaztakip.content.DiniGun) {
+        val zone = java.time.ZoneId.systemDefault()
+        val start = g.date.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = g.date.plusDays(g.days.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
+        val i = Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI)
+            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, end)
+            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+            .putExtra(android.provider.CalendarContract.Events.TITLE, "${g.emoji} ${g.name}")
+            .putExtra(android.provider.CalendarContract.Events.DESCRIPTION, g.info + "\n\nSalahly")
+        runCatching { context.startActivity(i) }.onFailure {
+            android.widget.Toast.makeText(context, "Takvim uygulaması bulunamadı", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     Grid {
+        if (asTab) item(span = { GridItemSpan(2) }) { ScreenTitle("Mübarek Günler", subtitle = "Kandiller, bayramlar ve önemli günler", emoji = "🌙") }
         next?.let { g ->
             item(span = { GridItemSpan(2) }) {
                 val left = ChronoUnit.DAYS.between(today, g.date)
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF5B4BA8), Color(0xFF2A2160)))).padding(20.dp),
+                        .background(Brush.linearGradient(listOf(Color(0xFF5B4BA8), Color(0xFF2A2160))))
+                        .clickable { open = DiniGunler.list.indexOf(g) }.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text("Sıradaki", color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge)
                     Text("${g.emoji}  ${g.name}", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(g.date.format(fmt), color = Color.White.copy(alpha = 0.85f))
-                    Text(
-                        if (left <= 0) "Bugün" else "$left gün kaldı",
-                        color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Light,
-                    )
+                    Text(if (left <= 0) "Bugün" else "$left gün kaldı", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                    Text(g.info, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 3,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        androidx.compose.material3.FilledTonalButton(onClick = { addToCalendar(g) }) { Text("📅 Takvime ekle") }
+                        androidx.compose.material3.TextButton(onClick = { open = DiniGunler.list.indexOf(g) }) { Text("Ayrıntı", color = Color.White) }
+                    }
                 }
             }
         }
@@ -171,7 +193,7 @@ fun GunlerScreen() {
                 badge = if (g == next) "Sıradaki" else null,
                 highlighted = g == next,
                 top = { TileEmoji(g.emoji) },
-            ) {}
+            ) { open = i }
         }
         item(span = { GridItemSpan(2) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,6 +201,16 @@ fun GunlerScreen() {
                 Text("Kaynak: Diyanet İşleri Başkanlığı 2027 dinî günler takvimi. Kandiller, belirtilen günü bağlayan gecedir.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+    DiniGunler.list.getOrNull(open)?.let { g ->
+        DetailSheet("${g.emoji}  ${g.name}", onDismiss = { open = -1 }) {
+            val left = ChronoUnit.DAYS.between(today, g.date)
+            Text(g.date.format(fmt) + if (g.days > 1) " · ${g.days} gün" else "", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(when { left > 0 -> "$left gün kaldı"; left == 0L -> "Bugün"; else -> "Geçti" }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(g.info, style = MaterialTheme.typography.bodyLarge)
+            if (left >= 0) androidx.compose.material3.Button(onClick = { addToCalendar(g) }, modifier = Modifier.fillMaxWidth()) { Text("📅 Takvime ekle") }
+            ShareButton("${g.emoji} ${g.name}\n${g.date.format(fmt)}\n\n${g.info}")
         }
     }
 }

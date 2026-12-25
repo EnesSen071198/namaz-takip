@@ -14,6 +14,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
@@ -56,10 +58,11 @@ import androidx.compose.foundation.layout.size
 enum class Tab(val label: String, val icon: ImageVector, val color: Long, val inBar: Boolean = true) {
     TRACK("Takip", Icons.Default.DateRange, 0xFF2E9E6E),
     QURAN("Kur'an", QuranIcon, 0xFFC08A1E),
+    QIBLA("Kıble", Icons.Default.Place, 0xFF2E7FA8),
     TIMES("Vakitler", Icons.Default.Home, 0),
+    GUNLER("Günler", Icons.Default.Favorite, 0xFFB0487A),
     EXPLORE("Keşfet", Icons.Default.Star, 0xFF7B5CC4),
     SETTINGS("Ayarlar", Icons.Default.Settings, 0xFF3F7CC2),
-    QIBLA("Kıble", Icons.Default.Place, 0xFF2E5E8C, inBar = false),
 }
 
 class MainActivity : ComponentActivity() {
@@ -159,7 +162,7 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
     }
 
     Scaffold(
-        bottomBar = { BottomBar(if (tab == Tab.QIBLA) Tab.TIMES else tab) { tab = it } },
+        bottomBar = { BottomBar(tab) { tab = it } },
     ) { padding ->
         Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
             when (tab) {
@@ -172,7 +175,8 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
                 Tab.TRACK -> TrackingScreen(vm)
                 Tab.QURAN -> QuranScreen()
                 Tab.EXPLORE -> ExploreScreen(vm)
-                Tab.QIBLA -> QiblaScreen(onBack = { tab = Tab.TIMES })
+                Tab.QIBLA -> QiblaScreen()
+                Tab.GUNLER -> GunlerScreen(asTab = true)
                 Tab.SETTINGS -> SettingsScreen(vm, s, onLocation = { choosingLocation = true })
             }
         }
@@ -191,7 +195,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
         shadowElevation = 16.dp,
     ) {
         androidx.compose.foundation.layout.Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp).height(80.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 2.dp).height(80.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Tab.entries.filter { it.inBar }.forEach { t ->
@@ -203,7 +207,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                 ) {
                     if (t == Tab.TIMES) {
                         Box(
-                            Modifier.size(if (isSel) 48.dp else 44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            Modifier.size(if (isSel) 46.dp else 42.dp).clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(androidx.compose.ui.graphics.Brush.linearGradient(if (dark) listOf(androidx.compose.ui.graphics.lerp(cs.primary, Color.Black, 0.45f), androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.35f)) else listOf(cs.primary, accent))),
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                         ) { Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
@@ -212,13 +216,13 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                         Box(
                             Modifier.clip(RoundedCornerShape(14.dp))
                                 .background(if (isSel) androidx.compose.ui.graphics.SolidColor(c.copy(alpha = 0.18f)) else androidx.compose.ui.graphics.SolidColor(Color.Transparent))
-                                .padding(horizontal = 14.dp, vertical = 4.dp),
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                         ) { Icon(t.icon, null, tint = if (isSel) c else c.copy(alpha = 0.55f), modifier = Modifier.size(24.dp)) }
                     }
                     Text(
                         t.label, maxLines = 1, softWrap = false,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp),
                         fontWeight = if (isSel) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
                         color = if (isSel) (if (t == Tab.TIMES) cs.primary else Color(t.color).let { if (dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.35f) else it }) else cs.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),

@@ -43,7 +43,10 @@ import app.namaztakip.content.EsmaulHusna
 import app.namaztakip.content.Mosques
 
 enum class ExploreSection(val title: String, val emoji: String, val colors: List<Long>) {
+    RADYO("Kur'an Radyosu", "📻", listOf(0xFF0F5C45, 0xFF083A2C)),
+    DUVAR("Duvar Kağıtları", "🖼️", listOf(0xFF23408E, 0xFF0A1A44)),
     ZIKIR("Zikirmatik", "📿", listOf(0xFF0E7C86, 0xFF07434A)),
+    KERAHAT("Kerahat Vakitleri", "⛔", listOf(0xFFB3412F, 0xFF6B1F14)),
     ESMA("Esmâ-ül Hüsnâ", "✨", listOf(0xFF1B6B4F, 0xFF0B2E22)),
     NAFILE("Nafile Vakitleri", "🌅", listOf(0xFFB8860B, 0xFF6B4A0B)),
     DAILY("Ayet, Hadis, Dua", "📖", listOf(0xFF2E5E8C, 0xFF16304A)),
@@ -77,6 +80,9 @@ fun ExploreScreen(vm: MainViewModel) {
                     ExploreSection.QUIZ -> QuizScreen()
                     ExploreSection.FIKIH -> FikihScreen()
                     ExploreSection.ZIKIR -> ZikirScreen()
+                    ExploreSection.KERAHAT -> KerahatScreen(vm)
+                    ExploreSection.RADYO -> RadioScreen()
+                    ExploreSection.DUVAR -> WallpaperScreen()
                     ExploreSection.DUALAR -> DualarScreen()
                     ExploreSection.GUNLER -> GunlerScreen()
                     ExploreSection.PEYGAMBER -> PeygamberScreen()
@@ -104,6 +110,9 @@ fun ExploreScreen(vm: MainViewModel) {
                 ExploreSection.QUIZ -> "5 kategori, çoktan seçmeli"
                 ExploreSection.FIKIH -> "Abdest ve namaz nasıl kılınır"
                 ExploreSection.ZIKIR -> "Tesbihat ve serbest zikir"
+                ExploreSection.KERAHAT -> "Namaz kılınmayan vakitler"
+                ExploreSection.RADYO -> "Canlı tilavet yayınları"
+                ExploreSection.DUVAR -> "Kâbe, Mekke, dua ve ayetler"
                 ExploreSection.DUALAR -> "Sübhâneke'den Kunut'a, okunuş ve meal"
                 ExploreSection.GUNLER -> app.namaztakip.content.DiniGunler.next()?.let { "Sıradaki: ${it.name}" } ?: "Kandil ve bayramlar"
                 ExploreSection.PEYGAMBER -> "Kur'an'da adı geçen 25 peygamber"
