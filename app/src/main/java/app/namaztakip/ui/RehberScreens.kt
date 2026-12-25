@@ -1,6 +1,7 @@
 package app.namaztakip.ui
 
 import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -71,13 +73,22 @@ private fun ShareButton(text: String) {
 @Composable
 fun DualarScreen() {
     var open by rememberSaveable { mutableIntStateOf(-1) }
+    val all = remember { NamazDualari.list + app.namaztakip.content.GunlukDualar.list }
+    val n1 = NamazDualari.list.size
     Grid {
-        items(NamazDualari.list.size) { i ->
-            val d = NamazDualari.list[i]
+        item(span = { GridItemSpan(2) }) { GroupHeader("🕌", "Namazda okunanlar (${n1})", MaterialTheme.colorScheme.primary) }
+        items(n1) { i ->
+            val d = all[i]
+            GridTile(d.title, d.where, TilePalette.of(i), height = 150.dp, top = { TileEmoji(d.emoji) }) { open = i }
+        }
+        item(span = { GridItemSpan(2) }) { GroupHeader("🤲", "Günlük dualar (${all.size - n1})", MaterialTheme.colorScheme.primary) }
+        items(all.size - n1) { k ->
+            val i = n1 + k
+            val d = all[i]
             GridTile(d.title, d.where, TilePalette.of(i), height = 150.dp, top = { TileEmoji(d.emoji) }) { open = i }
         }
     }
-    NamazDualari.list.getOrNull(open)?.let { d ->
+    all.getOrNull(open)?.let { d ->
         DetailSheet("${d.emoji}  ${d.title}", onDismiss = { open = -1 }) {
             Text(d.where, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (d.arabicText.isNotEmpty()) {
@@ -114,7 +125,9 @@ fun PeygamberScreen() {
     Peygamberler.list.getOrNull(open)?.let { p ->
         DetailSheet(p.name, onDismiss = { open = -1 }) {
             Text("${p.no}. peygamber", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(p.info, style = MaterialTheme.typography.bodyLarge)
+            Text(p.info, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            app.namaztakip.content.PeygamberDetay.map[p.name]?.let { Text(it, style = MaterialTheme.typography.bodyLarge, lineHeight = 24.sp) }
+            ShareButton("${p.name}\n\n" + (app.namaztakip.content.PeygamberDetay.map[p.name] ?: p.info))
         }
     }
 }
@@ -132,6 +145,10 @@ fun HadisScreen() {
         DetailSheet("Hadis-i Şerif", onDismiss = { open = -1 }) {
             Text("“${h.text}”", style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
             Text(h.source, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            app.namaztakip.content.HadisAciklama.list.getOrNull(open)?.let {
+                Text("Açıklama", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(it, style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp)
+            }
             ShareButton("${h.text}\n(${h.source})")
         }
     }

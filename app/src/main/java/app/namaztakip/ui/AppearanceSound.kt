@@ -59,19 +59,21 @@ fun AppearanceCard() {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Tema", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                app.namaztakip.ui.theme.AppTheme.entries.forEach { t ->
+            app.namaztakip.ui.theme.AppTheme.entries.chunked(4).forEach { rowThemes ->
+              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowThemes.forEach { t ->
                     val selected = t == theme
                     val colors = (t.hero ?: listOf(0xFF1D5F8F, 0xFF0F5C45, 0xFF63B2CF)).map { Color(it) }
                     Column(
-                        Modifier.width(76.dp).clip(RoundedCornerShape(16.dp)).clickable { ThemeStore.set(context, t = t) },
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { ThemeStore.set(context, t = t) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
-                            Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(colors))
+                            Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(colors))
                                 .border(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(18.dp)),
                             contentAlignment = Alignment.BottomEnd,
                         ) {
+                            if (selected) Text("✓", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 4.dp))
                             Box(Modifier.padding(6.dp).size(18.dp).clip(CircleShape).background(Color(t.primary)).border(2.dp, Color.White, CircleShape))
                         }
                         Spacer(Modifier.height(4.dp))
@@ -82,6 +84,8 @@ fun AppearanceCard() {
                         )
                     }
                 }
+                repeat(4 - rowThemes.size) { Spacer(Modifier.weight(1f)) }
+              }
             }
             Text("Vurgu rengi", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val accent by ThemeStore.accent.collectAsState()

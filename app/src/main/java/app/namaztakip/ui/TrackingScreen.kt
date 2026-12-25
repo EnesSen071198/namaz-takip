@@ -76,6 +76,12 @@ fun TrackingScreen(vm: MainViewModel) {
 
         item { WeekCard(stats) }
 
+        item { TotalsRow(history) }
+
+        item { VakitBreakdownCard(history) }
+
+        item { BadgesCard(history, stats) }
+
         item {
             val total = kaza.values.sum()
             Card(shape = RoundedCornerShape(24.dp)) {
