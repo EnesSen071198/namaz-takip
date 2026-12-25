@@ -232,7 +232,7 @@ fun WeekCard(history: Map<String, Set<Vakit>>, streak: Int, onClick: () -> Unit)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Bu hafta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(
-                    "🔥 $streak gün", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                    "$streak gün seri", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x33F2C45A)).padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }

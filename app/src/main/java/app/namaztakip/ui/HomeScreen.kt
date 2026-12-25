@@ -254,7 +254,7 @@ private fun Hero(
                 }
                 Spacer(Modifier.weight(1f))
                 GlassChip {
-                    Text(if (streak > 0) "🔥 $streak gün" else "Salahly", color = white, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(if (streak > 0) "$streak gün seri" else "Salahly", color = white, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
             Spacer(Modifier.height(14.dp))

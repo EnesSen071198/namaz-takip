@@ -67,7 +67,7 @@ fun TrackingScreen(vm: MainViewModel) {
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard("🔥 Seri", "${stats.streak} gün", "En iyi: ${stats.best} gün", Modifier.weight(1f))
+                StatCard("Seri", "${stats.streak} gün", "En iyi: ${stats.best} gün", Modifier.weight(1f))
                 StatCard("Bu ay", "%${stats.monthPercent}", "${stats.monthPrayed} vakit kılındı", Modifier.weight(1f))
             }
         }

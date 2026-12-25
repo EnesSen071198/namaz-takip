@@ -97,7 +97,7 @@ fun BadgesCard(history: Map<String, Set<Vakit>>, stats: Stats) {
         listOf(
             Badge("🌱", "İlk adım", "İlk vakti işaretle", total >= 1),
             Badge("✅", "Tam gün", "Bir günde 5 vakit", fullDays >= 1),
-            Badge("🔥", "7 gün seri", "7 gün aralıksız 5 vakit", stats.best >= 7),
+            Badge("⭐", "7 gün seri", "7 gün aralıksız 5 vakit", stats.best >= 7),
             Badge("🌙", "30 gün seri", "30 gün aralıksız 5 vakit", stats.best >= 30),
             Badge("🌅", "Sabahçı", "40 sabah namazı", sabah >= 40),
             Badge("💯", "100 vakit", "Toplam 100 vakit", total >= 100),

@@ -128,7 +128,7 @@ object ContentWidgets {
         )
         return RemoteViews(context.packageName, R.layout.widget_track).apply {
             setTextViewText(R.id.w_count, "${Vakit.prayers.count { it in prayed }}/5")
-            setTextViewText(R.id.w_streak, "🔥 ${stats.streak} gün seri")
+            setTextViewText(R.id.w_streak, "${stats.streak} gün seri")
             for ((v, id) in cells) {
                 val done = v in prayed
                 setTextViewText(id, (if (done) "✓\n" else "○\n") + v.prayerLabel)
