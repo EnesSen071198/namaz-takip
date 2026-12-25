@@ -193,7 +193,8 @@ private fun KerahatRow(k: KerahatTime, now: ZonedDateTime) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(if (active) Color(0xFFC62828) else if (past) Color.Gray else Color(0xFFE07A1F)))
         Spacer(Modifier.width(10.dp))
         Text(k.name + if (active) " · şu an" else "", modifier = Modifier.weight(1f), fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-        Text("${k.start.format(hm)} – ${k.end.format(hm)}", fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(8.dp))
+        Text("${k.start.format(hm)} – ${k.end.format(hm)}", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 

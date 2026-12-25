@@ -67,6 +67,15 @@ object Radios {
             val url = o["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
             Radio(o["id"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0, o["name"]?.jsonPrimitive?.content?.trim() ?: "Radyo",
                 url.replace("http://", "https://"))
+        }.let { list ->
+            // "Radio " önekini kaldır, aynı kârînin farklı yayınlarını numarala
+            val seen = HashMap<String, Int>()
+            list.map { r ->
+                val base = r.name.removePrefix("Radio ").replace(Regex("\\s+"), " ").trim()
+                val n = (seen[base] ?: 0) + 1
+                seen[base] = n
+                r.copy(name = if (n == 1) base else "$base · Yayın $n")
+            }
         }
     }.getOrDefault(emptyList()).also { cache = it }
 
