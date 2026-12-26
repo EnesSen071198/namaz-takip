@@ -20,7 +20,9 @@ import java.util.Locale
 class ArabicSpeaker(private val context: Context) {
     private var ready = false
     private var player: MediaPlayer? = null
-    private val tts = TextToSpeech(context.applicationContext) { status ->
+    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status -> onInit(status) }
+
+    private fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
         if (ready) runCatching { tts.setLanguage(Locale.forLanguageTag("tr-TR")) }
     }
