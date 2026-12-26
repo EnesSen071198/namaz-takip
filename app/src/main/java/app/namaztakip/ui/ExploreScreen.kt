@@ -108,7 +108,7 @@ fun ExploreScreen(vm: MainViewModel) {
                     ExploreSection.ORUC -> FikihScreen(app.namaztakip.content.Oruc.sections)
                     ExploreSection.ZEKAT -> ZekatScreen()
                     ExploreSection.HAC -> FikihScreen(app.namaztakip.content.HacUmre.sections)
-                    ExploreSection.SAHABE -> FikihScreen(app.namaztakip.content.Sahabeler.sections, "Kaynak: Diyanet İslâm Ansiklopedisi.")
+                    ExploreSection.SAHABE -> FikihScreen(app.namaztakip.content.Sahabeler.sections, "Kaynak: Diyanet İslâm Ansiklopedisi.", tileSub = { "Hayatı ve örnekliği" })
                     ExploreSection.TARIH -> FikihScreen(app.namaztakip.content.Tarih.sections, "Tarihler milâdîdir. Kaynak: Diyanet İslâm Ansiklopedisi.")
                 }
             }

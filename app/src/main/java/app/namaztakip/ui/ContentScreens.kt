@@ -170,14 +170,14 @@ fun DailyScreen() {
 }
 
 @Composable
-fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sections, note: String = "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.") {
+fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sections, note: String = "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.", tileSub: (app.namaztakip.content.FikihSection) -> String = { "${it.items.size} başlık" }) {
     var open by rememberSaveable { mutableIntStateOf(-1) }
     Grid2 {
         items(sections.size) { i ->
             val s = sections[i]
             GridTile(
                 title = s.title,
-                subtitle = "${s.items.size} başlık",
+                subtitle = tileSub(s),
                 colors = TilePalette.of(i),
                 top = { TileEmoji(s.emoji) },
             ) { open = i }

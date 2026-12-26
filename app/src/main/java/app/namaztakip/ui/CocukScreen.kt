@@ -52,7 +52,7 @@ private enum class Kids(val title: String, val emoji: String, val sub: String, v
     HAFIZA("Hafıza Oyunu", "🧩", "Eşleri bul", listOf(0xFF3F7CC2, 0xFF1C3F6E)),
     YARISMA("Bilgi Yarışması", "⭐", "Kolay sorular, yıldız topla", listOf(0xFFE0A21F, 0xFF8A5A0B)),
     NAMAZ("Namazı Öğreniyorum", "🧎", "Adım adım namaz", listOf(0xFF7B5CC4, 0xFF3E2A72)),
-    AHLAK("Güzel Davranışlar", "💚", "Peygamberimizin tavsiyeleri", listOf(0xFFD9573B, 0xFF7A2A18)),
+    AHLAK("Güzel Davranışlar", "💚", "Güzel ahlak kartları", listOf(0xFFD9573B, 0xFF7A2A18)),
     ESMA("İlk Duam", "🤲", "Kısa dualar ve anlamları", listOf(0xFF0E7C86, 0xFF07434A)),
 }
 
