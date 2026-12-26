@@ -24,6 +24,26 @@ import java.time.ZonedDateTime
  * Kapalı hâlde: sıradaki vakit + canlı geri sayım. Açık hâlde: günün 6 vakti, kılınanlar ✓.
  * Geri sayım sistemin Chronometer bileşeniyle akar, sürekli güncelleme gerektirmez.
  */
+/** Sabit bildirimin görünüm ayarları (Ayarlar > Bildirim görünümü). */
+object NotifStyle {
+    private fun p(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE)
+    val accents = listOf(
+        "Altın" to 0xFFB8872A.toInt(), "Zümrüt" to 0xFF1F8A5B.toInt(), "Mavi" to 0xFF2F7BD0.toInt(),
+        "Mor" to 0xFF7B5CC4.toInt(), "Gül" to 0xFFC2416B.toInt(), "Turkuaz" to 0xFF0E9AA7.toInt(),
+    )
+    fun countdown(c: Context) = p(c).getBoolean("pn_countdown", true)
+    fun place(c: Context) = p(c).getBoolean("pn_place", true)
+    fun count(c: Context) = p(c).getBoolean("pn_count", true)
+    fun expand(c: Context) = p(c).getBoolean("pn_expand", true)
+    fun button(c: Context) = p(c).getBoolean("pn_button", true)
+    fun showGunes(c: Context) = p(c).getBoolean("pn_gunes", true)
+    fun bigText(c: Context) = p(c).getBoolean("pn_big", false)
+    fun accent(c: Context) = p(c).getInt("pn_accent", 0).coerceIn(0, accents.size - 1)
+    fun accentColor(c: Context) = accents[accent(c)].second
+    fun set(c: Context, key: String, v: Boolean) = p(c).edit().putBoolean(key, v).apply()
+    fun setAccent(c: Context, i: Int) = p(c).edit().putInt("pn_accent", i).apply()
+}
+
 object PinnedNotification {
     const val ID = 77
 
@@ -59,24 +79,36 @@ object PinnedNotification {
         val nextLabel = "${next.vakit.label} vaktine · ${next.day.timeText(next.vakit)}"
         val countText = "✓ $count/5"
 
+        val accent = NotifStyle.accentColor(context)
+        val showCountdown = NotifStyle.countdown(context)
         fun header(v: RemoteViews) {
             v.setTextViewText(R.id.n_next, nextLabel)
-            v.setChronometer(R.id.n_countdown, SystemClock.elapsedRealtime() + remaining, null, true)
-            v.setChronometerCountDown(R.id.n_countdown, true)
+            if (showCountdown) {
+                v.setChronometer(R.id.n_countdown, SystemClock.elapsedRealtime() + remaining, null, true)
+                v.setChronometerCountDown(R.id.n_countdown, true)
+                v.setTextViewTextSize(R.id.n_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, if (NotifStyle.bigText(context)) 30f else 22f)
+            } else {
+                v.setViewVisibility(R.id.n_countdown, android.view.View.GONE)
+                v.setTextViewTextSize(R.id.n_next, android.util.TypedValue.COMPLEX_UNIT_SP, if (NotifStyle.bigText(context)) 20f else 16f)
+            }
             v.setTextViewText(R.id.n_place, settings.placeLabel)
             v.setTextViewText(R.id.n_count, countText)
+            v.setTextColor(R.id.n_count, accent)
+            if (!NotifStyle.place(context)) v.setViewVisibility(R.id.n_place, android.view.View.GONE)
+            if (!NotifStyle.count(context)) v.setViewVisibility(R.id.n_count, android.view.View.GONE)
         }
 
         val small = RemoteViews(context.packageName, R.layout.notif_pinned).also(::header)
         val big = RemoteViews(context.packageName, R.layout.notif_pinned_big).also(::header)
         fillTimes(context, big, today, next.vakit.takeIf { next.day.date == today.date }, prayed)
+        if (!NotifStyle.showGunes(context)) big.setViewVisibility(R.id.n_cell_gunes, android.view.View.GONE)
 
         val builder = NotificationCompat.Builder(context, NamazApp.CHANNEL_PIN)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(nextLabel)
             .setContentText("${settings.placeLabel} · Bugün $count/5")
             .setCustomContentView(small)
-            .setCustomBigContentView(big)
+            .setCustomBigContentView(if (NotifStyle.expand(context)) big else small)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setOngoing(true)
             // Android 14+ sabit bildirimleri kaydırarak kapatmaya izin veriyor: kapatılınca hemen geri koy.
@@ -92,14 +124,14 @@ object PinnedNotification {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setColor(ContextCompat.getColor(context, R.color.notif_accent))
+            .setColor(accent)
             .setContentIntent(
                 PendingIntent.getActivity(context, 2, Intent(context, AppActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             )
 
         // İçinde bulunulan vakit henüz işaretlenmediyse "Kıldım" butonu
         val current = Repository.currentVakit(today)
-        if (today.date == todayStr && current != null && current.isPrayer && current !in prayed) {
+        if (NotifStyle.button(context) && today.date == todayStr && current != null && current.isPrayer && current !in prayed) {
             val pi = PendingIntent.getBroadcast(
                 context, 900,
                 Intent(context, PrayedReceiver::class.java)
@@ -116,10 +148,11 @@ object PinnedNotification {
     }
 
     private fun fillTimes(context: Context, v: RemoteViews, day: PrayerDay, next: Vakit?, prayed: Set<Vakit>) {
-        val accent = ContextCompat.getColor(context, R.color.notif_accent)
+        val accent = NotifStyle.accentColor(context)
         val now = ZonedDateTime.now()
         for ((vakit, ids) in cells) {
             v.setTextViewText(ids.second, day.timeText(vakit))
+            v.setTextColor(ids.third, accent)
             if (vakit == next) {
                 v.setTextColor(ids.first, accent)
                 v.setTextColor(ids.second, accent)

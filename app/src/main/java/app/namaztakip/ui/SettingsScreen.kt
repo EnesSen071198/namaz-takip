@@ -71,6 +71,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
         item { GroupHeader("🔔", "Ses ve bildirim", androidx.compose.ui.graphics.Color(0xFFD9573B)) }
         item { SoundCard() }
         item { PinnedCard(settings.pinned, vm::setPinned) }
+        if (settings.pinned) item { NotifStyleCard() }
         item { PermissionSection() }
         item { GroupHeader("🤫", "Sessiz mod", androidx.compose.ui.graphics.Color(0xFF3F7CC2)) }
         item {
