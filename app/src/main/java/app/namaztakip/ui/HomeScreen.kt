@@ -1,5 +1,6 @@
 package app.namaztakip.ui
 
+import androidx.compose.ui.layout.layout
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -125,7 +126,12 @@ fun HomeScreen(
             // İçerik, kahraman alanın üzerine taşan yuvarlak köşeli bir sayfa gibi durur.
             Column(
                 Modifier
-                    .offset(y = (-28).dp)
+                    // 28dp yukarı kaydır ve yüksekliği de o kadar azalt: içerik öğenin sınırları içinde kalsın.
+                    .layout { m, c ->
+                        val p = m.measure(c)
+                        val shift = 28.dp.roundToPx()
+                        layout(p.width, (p.height - shift).coerceAtLeast(0)) { p.place(0, -shift) }
+                    }
                     .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                     .background(MaterialTheme.colorScheme.background)
                     .padding(horizontal = 16.dp)
@@ -133,11 +139,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 PermissionBanner(onSettings)
-
-                error?.let { msg ->
-                    Notice(msg, action = "Tekrar dene", onAction = vm::retry)
-                }
-
+                error?.let { msg -> Notice(msg, action = "Tekrar dene", onAction = vm::retry) }
                 if (today == null && next == null) {
                     Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
                         if (loading || error == null) {
@@ -148,16 +150,24 @@ fun HomeScreen(
                             }
                         }
                     }
-                    return@Column
+                } else {
+                    today?.let { KerahatBanner(it, now) { onNavigate(Tab.EXPLORE, ExploreSection.KERAHAT) } }
+                    ShortcutsRow(onNavigate)
                 }
+            }
+        }
+        if (today == null && next == null) return@LazyColumn
 
-                today?.let { KerahatBanner(it, now) { onNavigate(Tab.EXPLORE, ExploreSection.KERAHAT) } }
-                ShortcutsRow(onNavigate)
+        // Her kart ayrı bir liste öğesi: dev tek parça içerik bazı telefonlarda dokunuşları kaçırıyordu.
+        fun card(content: @Composable () -> Unit) = item {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)) { content() }
+        }
 
-                today?.let { day ->
-                    if (day.hijri.contains("ramazan", ignoreCase = true)) RamadanCard(day, days, now)
-
-                    val count = Vakit.prayers.count { it in prayed }
+        today?.let { day ->
+            if (day.hijri.contains("ramazan", ignoreCase = true)) card { RamadanCard(day, days, now) }
+            card {
+                val count = Vakit.prayers.count { it in prayed }
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     SectionHeader("Bugünün vakitleri", trailing = "$count/5 kılındı")
                     Surface(
                         shape = RoundedCornerShape(24.dp),
@@ -180,23 +190,22 @@ fun HomeScreen(
                         }
                     }
                     DayProgress(count)
-                    NowCard(day, days.firstOrNull { it.date > day.date }, now) { onNavigate(Tab.EXPLORE, ExploreSection.NAFILE) }
                 }
-
-                QiblaAndDayRow(onQibla = { onNavigate(Tab.QIBLA, null) }, onDays = { onNavigate(Tab.GUNLER, null) })
-                SectionHeader("Günün ayeti, hadisi ve duası", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.DAILY) })
-                DailyCard()
-                WeekCard(history, streak) { onNavigate(Tab.TRACK, null) }
-                SureOfDayCard { onNavigate(Tab.QURAN, null) }
-                TesbihatCard { onNavigate(Tab.EXPLORE, ExploreSection.ZIKIR) }
-                SectionHeader("Günün camii", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.MOSQUE) })
-                MosqueOfDay { onNavigate(Tab.EXPLORE, ExploreSection.MOSQUE) }
-                DailyQuestionCard { onNavigate(Tab.EXPLORE, ExploreSection.QUIZ) }
-                SectionHeader("Günün ismi", trailing = "99 isim ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) })
-                EsmaHero(EsmaulHusna.forDate(), Modifier.clickable { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) })
-                HomeMoreCards(onNavigate)
             }
+            card { NowCard(day, days.firstOrNull { it.date > day.date }, now) { onNavigate(Tab.EXPLORE, ExploreSection.NAFILE) } }
         }
+        card { QiblaAndDayRow(onQibla = { onNavigate(Tab.QIBLA, null) }, onDays = { onNavigate(Tab.GUNLER, null) }) }
+        card { SectionHeader("Günün ayeti, hadisi ve duası", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.DAILY) }) }
+        card { DailyCard() }
+        card { WeekCard(history, streak) { onNavigate(Tab.TRACK, null) } }
+        card { SureOfDayCard { onNavigate(Tab.QURAN, null) } }
+        card { TesbihatCard { onNavigate(Tab.EXPLORE, ExploreSection.ZIKIR) } }
+        card { SectionHeader("Günün camii", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.MOSQUE) }) }
+        card { MosqueOfDay { onNavigate(Tab.EXPLORE, ExploreSection.MOSQUE) } }
+        card { DailyQuestionCard { onNavigate(Tab.EXPLORE, ExploreSection.QUIZ) } }
+        card { SectionHeader("Günün ismi", trailing = "99 isim ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) }) }
+        card { EsmaHero(EsmaulHusna.forDate(), Modifier.clickable { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) }) }
+        homeMoreItems(onNavigate)
     }
 }
 

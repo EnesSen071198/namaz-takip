@@ -40,25 +40,29 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Ana sayfanın alt kısmı: aşağı kaydırdıkça devam eden kartlar. */
-@Composable
-fun HomeMoreCards(onNavigate: (Tab, ExploreSection?) -> Unit) {
-    SectionHeader("Yaklaşan mübarek günler", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.GUNLER, null) })
-    UpcomingDaysCard { onNavigate(Tab.GUNLER, null) }
-    RamazanCountdownCard { onNavigate(Tab.RAMAZAN, null) }
-    SectionHeader("Günün sahabesi", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.SAHABE) })
-    DailyFikihCard(Sahabeler.sections, listOf(Color(0xFF8A2F8A), Color(0xFF46204A))) { onNavigate(Tab.EXPLORE, ExploreSection.SAHABE) }
-    SectionHeader("İslam tarihinden", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.TARIH) })
-    DailyFikihCard(Tarih.sections, listOf(Color(0xFF9A4A26), Color(0xFF4E2817))) { onNavigate(Tab.EXPLORE, ExploreSection.TARIH) }
-    KidsPromoCard { onNavigate(Tab.EXPLORE, ExploreSection.COCUK) }
-    SectionHeader("Ana ekran widget'ları")
-    WidgetsCard()
-    Text(
-        "“Amellerin Allah katında en sevimlisi, az da olsa devamlı olanıdır.” (Buhârî)",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-    )
+/** Ana sayfanın alt kısmı: her kart ayrı bir liste öğesi. */
+fun androidx.compose.foundation.lazy.LazyListScope.homeMoreItems(onNavigate: (Tab, ExploreSection?) -> Unit) {
+    fun card(content: @Composable () -> Unit) = item {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)) { content() }
+    }
+    card { SectionHeader("Yaklaşan mübarek günler", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.GUNLER, null) }) }
+    card { UpcomingDaysCard { onNavigate(Tab.GUNLER, null) } }
+    card { RamazanCountdownCard { onNavigate(Tab.RAMAZAN, null) } }
+    card { SectionHeader("Günün sahabesi", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.SAHABE) }) }
+    card { DailyFikihCard(Sahabeler.sections, listOf(Color(0xFF8A2F8A), Color(0xFF46204A))) { onNavigate(Tab.EXPLORE, ExploreSection.SAHABE) } }
+    card { SectionHeader("İslam tarihinden", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.TARIH) }) }
+    card { DailyFikihCard(Tarih.sections, listOf(Color(0xFF9A4A26), Color(0xFF4E2817))) { onNavigate(Tab.EXPLORE, ExploreSection.TARIH) } }
+    card { KidsPromoCard { onNavigate(Tab.EXPLORE, ExploreSection.COCUK) } }
+    card { SectionHeader("Ana ekran widget'ları") }
+    card { WidgetsCard() }
+    card {
+        Text(
+            "“Amellerin Allah katında en sevimlisi, az da olsa devamlı olanıdır.” (Buhârî)",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
 }
 
 @Composable

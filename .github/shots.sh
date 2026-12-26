@@ -69,7 +69,7 @@ shot 2-home-tap-sahabe 3
 adb shell am force-stop $P
 adb shell am start -W -n $A
 sleep 5
-for i in 1 2 3 4 5 6 7 8 9 10 11; do adb shell input swipe 540 1800 540 400 300; sleep 1; done
+for i in $(seq 1 25); do adb shell input swipe 540 1800 540 400 200; done; sleep 2
 tap_text "Wait"
 cp /tmp/u.xml shots/home-bottom-ui.xml
 adb logcat -c
@@ -77,6 +77,10 @@ tap_text "Sıradaki vakit"
 shot 2-home-tap-widget 2
 tap_text "Ana ekrana ekle"
 shot 2-home-tap-widget2 3
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+tap_text "Günün esması"
+shot 2-home-tap-widget3 2
 adb logcat -d > shots/tap-log.txt
 for t in TRACK QURAN RAMAZAN GUNLER EXPLORE SETTINGS; do
   adb shell am force-stop $P

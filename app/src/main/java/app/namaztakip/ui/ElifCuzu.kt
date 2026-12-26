@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Bir okuma örneği: Arapça yazılışı ve Türkçe okunuşu. */
-data class Okuma(val ar: String, val tr: String)
+data class Okuma(val ar: String, val tr: String, val audio: String? = null)
 
 data class ElifDers(val title: String, val emoji: String, val info: String, val items: List<Okuma>, val wide: Boolean = false)
 
@@ -135,21 +135,21 @@ object ElifCuzu {
         ElifDers("Kur'an'dan ilk kelimeler", "🌸",
             "Artık her gün söylediğimiz güzel sözleri okuyabilirsin.",
             listOf(
-                Okuma("بِسْمِ اللّٰهِ", "Bismillâhi"),
-                Okuma("اَلْحَمْدُ لِلّٰهِ", "Elhamdü lillâhi"),
+                Okuma("بِسْمِ اللّٰهِ", "Bismillâhi", "quran/audio/1_1.mp3"),
+                Okuma("اَلْحَمْدُ لِلّٰهِ", "Elhamdü lillâhi", "quran/audio/1_2.mp3"),
                 Okuma("سُبْحَانَ اللّٰهِ", "Sübhânallâhi"),
                 Okuma("اَللّٰهُ اَكْبَرُ", "Allâhü ekber"),
                 Okuma("لَا اِلٰهَ اِلَّا اللّٰهُ", "Lâ ilâhe illallâh"),
-                Okuma("رَبِّ الْعَالَمِينَ", "Rabbil âlemîn"),
+                Okuma("رَبِّ الْعَالَمِينَ", "Rabbil âlemîn", "quran/audio/1_2.mp3"),
             ), wide = true),
         ElifDers("İlk okuma: İhlâs Sûresi", "📖",
             "Tebrikler! Şimdi bir sûreyi satır satır oku. Takıldığın yerde okunuşa bak.",
             listOf(
-                Okuma("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", "Bismillâhirrahmânirrahîm"),
-                Okuma("قُلْ هُوَ اللّٰهُ اَحَدٌ", "Kul hüvallâhü ehad"),
-                Okuma("اَللّٰهُ الصَّمَدُ", "Allâhüs-samed"),
-                Okuma("لَمْ يَلِدْ وَلَمْ يُولَدْ", "Lem yelid ve lem yûled"),
-                Okuma("وَلَمْ يَكُنْ لَهُ كُفُوًا اَحَدٌ", "Ve lem yekün lehû küfüven ehad"),
+                Okuma("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", "Bismillâhirrahmânirrahîm", "quran/audio/1_1.mp3"),
+                Okuma("قُلْ هُوَ اللّٰهُ اَحَدٌ", "Kul hüvallâhü ehad", "quran/audio/112_1.mp3"),
+                Okuma("اَللّٰهُ الصَّمَدُ", "Allâhüs-samed", "quran/audio/112_2.mp3"),
+                Okuma("لَمْ يَلِدْ وَلَمْ يُولَدْ", "Lem yelid ve lem yûled", "quran/audio/112_3.mp3"),
+                Okuma("وَلَمْ يَكُنْ لَهُ كُفُوًا اَحَدٌ", "Ve lem yekün lehû küfüven ehad", "quran/audio/112_4.mp3"),
             ), wide = true),
     )
 
@@ -215,7 +215,7 @@ fun ElifCuzuScreen() {
         }
         item {
             Text(
-                "Not: Okunuşlar yaklaşık Türkçe karşılıklardır. Doğru telaffuz için bir hocadan ya da ailenden dinleyerek tekrar etmek en iyisidir.",
+                "Sesler: Kur'an'dan olan satırlar (Besmele, Fâtiha, İhlâs) hâfız Mişârî Râşid el-Afâsî'nin kaydıdır. Harf ve heceler telefonun Türkçe ses motoruyla, Elif-Bâ'daki gibi okunur. Okunuşlar yaklaşık Türkçe karşılıklardır. Doğru telaffuz için bir hocadan ya da ailenden dinleyerek tekrar etmek en iyisidir.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -249,7 +249,7 @@ private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(if (open) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { if (!open) shown = shown + i; speaker.speak(o.ar) }
+                    .clickable { if (!open) shown = shown + i; if (o.audio != null) speaker.play(o.audio) else speaker.speak(o.tr) }
                     .padding(vertical = 12.dp, horizontal = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
