@@ -18,6 +18,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -153,16 +156,15 @@ private fun KidsPromoCard(onClick: () -> Unit) {
 @Composable
 private fun WidgetsCard() {
     val context = LocalContext.current
-    data class W(val emoji: String, val label: String, val info: String, val cls: Class<*>)
     val items = listOf(
-        W("🕌", "Vakitler", "Günün 6 vakti, kılınanlar işaretli.", app.namaztakip.widget.TimesWidget::class.java),
-        W("⏳", "Sıradaki vakit", "Sıradaki vakte canlı geri sayım.", app.namaztakip.widget.NextPrayerWidget::class.java),
-        W("🌙", "Ramazan", "Ramazan'a kalan gün; Ramazan'da iftar ve sahur sayacı.", app.namaztakip.widget.RamazanWidget::class.java),
-        W("📅", "Mübarek gün", "Sıradaki kandil ya da bayrama kalan gün.", app.namaztakip.widget.GunWidget::class.java),
-        W("📖", "Günün ayeti", "Her gün yeni bir ayet, hadis ya da dua.", app.namaztakip.widget.DailyWidget::class.java),
-        W("✨", "Günün esması", "Esmâ-ül Hüsnâ'dan günün ismi.", app.namaztakip.widget.EsmaWidget::class.java),
+        WidgetInfo("🕌", "Vakitler", "Günün 6 vakti, kılınanlar işaretli.", app.namaztakip.widget.TimesWidget::class.java),
+        WidgetInfo("⏳", "Sıradaki vakit", "Sıradaki vakte canlı geri sayım.", app.namaztakip.widget.NextPrayerWidget::class.java),
+        WidgetInfo("🌙", "Ramazan", "Ramazan'a kalan gün; Ramazan'da iftar ve sahur sayacı.", app.namaztakip.widget.RamazanWidget::class.java),
+        WidgetInfo("📅", "Mübarek gün", "Sıradaki kandil ya da bayrama kalan gün.", app.namaztakip.widget.GunWidget::class.java),
+        WidgetInfo("📖", "Günün ayeti", "Her gün yeni bir ayet, hadis ya da dua.", app.namaztakip.widget.DailyWidget::class.java),
+        WidgetInfo("✨", "Günün esması", "Esmâ-ül Hüsnâ'dan günün ismi.", app.namaztakip.widget.EsmaWidget::class.java),
     )
-    var chosen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<W?>(null) }
+    var chosen by remember { mutableStateOf<WidgetInfo?>(null) }
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
@@ -201,3 +203,5 @@ private fun WidgetsCard() {
         )
     }
 }
+
+private data class WidgetInfo(val emoji: String, val label: String, val info: String, val cls: Class<*>)
