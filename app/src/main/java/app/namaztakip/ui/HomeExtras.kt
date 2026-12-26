@@ -94,6 +94,17 @@ enum class Shortcut(val emoji: String, val label: String, val tab: Tab, val sect
         COCUK -> "Oyunlar"
         KERAHAT -> "Vakitler"
         KURAN -> "Sureler"
+        DUALAR -> "Arapça, meal"
+        MOSQUE -> "Fotoğraflı"
+        DUVAR -> "Kâbe, ayet"
+        ZEKAT -> "Hesapla"
+        TRACK -> "Bugün"
+        SETTINGS -> "Bildirim"
+        NAFILE -> "Vakitler"
+        FIKIH -> "Namaz"
+        DAILY -> "Günün"
+        PEYGAMBER -> "25 peygamber"
+        HADIS -> "Hadisler"
         else -> ""
     }
 
