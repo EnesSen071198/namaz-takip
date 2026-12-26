@@ -24,6 +24,12 @@ object AlarmScheduler {
     const val TYPE_SILENT_OFF = "silent_off"
     const val TYPE_KERAHAT = "kerahat"
     const val TYPE_CUMA = "cuma"
+    const val TYPE_DAILY = "daily"
+
+    /** Günün ayeti/hadisi/duası bildirimi (varsayılan açık, her sabah 08:30). */
+    fun dailyEnabled(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("daily_notif", true)
+    fun setDailyEnabled(c: Context, on: Boolean) =
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("daily_notif", on).apply()
 
     /** Cuma hatırlatması açık mı (varsayılan açık). */
     fun cumaEnabled(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("cuma_notif", true)
@@ -56,6 +62,15 @@ object AlarmScheduler {
         val now = ZonedDateTime.now()
 
         schedulePinSwitch(context, days, settings.pinned)
+
+        // Günün ayeti / hadisi / duası: her sabah 08:30
+        for (dayIdx in 0 until DAYS) {
+            val code = 2200 + dayIdx
+            val date = java.time.LocalDate.now().plusDays(dayIdx.toLong())
+            val t = date.atTime(8, 30).atZone(java.time.ZoneId.systemDefault())
+            if (dailyEnabled(context) && t.isAfter(now)) set(context, code, t.toInstant().toEpochMilli(), Vakit.GUNES, TYPE_DAILY, date.toString(), "", 0)
+            else cancel(context, code)
+        }
 
         // Cuma hatırlatması: cuma günü öğleden 2 saat önce (en erken 08:30)
         for (dayIdx in 0 until DAYS) {

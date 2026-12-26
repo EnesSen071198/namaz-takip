@@ -96,6 +96,8 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
                 onAlarm = { vm.setAlarmMinutes(v, it) },
             )
         }
+        item { GroupHeader("💾", "Yedekle ve geri yükle", androidx.compose.ui.graphics.Color(0xFF2E7D4F)) }
+        item { BackupCard() }
         item { GroupHeader("ℹ️", "Hakkında", androidx.compose.ui.graphics.Color(0xFF5C6761)) }
         item {
             Card(shape = RoundedCornerShape(24.dp)) {
@@ -324,6 +326,7 @@ private fun ExtraNotifCard() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cuma by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.cumaEnabled(context)) }
     var kerahat by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.kerahatEnabled(context)) }
+    var daily by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.dailyEnabled(context)) }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -338,6 +341,16 @@ private fun ExtraNotifCard() {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
+                    Text("📖 Günün ayeti, hadisi, duası", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Her sabah 08:30'da kısa bir bildirim", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = daily, onCheckedChange = {
+                    daily = it; app.namaztakip.alarm.AlarmScheduler.setDailyEnabled(context, it)
+                    scope.launch { app.namaztakip.alarm.AlarmScheduler.scheduleAll(context) }
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     Text("⛔ Kerahat uyarısı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text("Namaz kılınmayan vakit başlayınca", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -346,6 +359,42 @@ private fun ExtraNotifCard() {
                     scope.launch { app.namaztakip.alarm.AlarmScheduler.scheduleAll(context) }
                 })
             }
+        }
+    }
+}
+
+/** Kılınan vakitler, kaza borcu, Ramazan ve zikir kayıtlarını dosyaya yedekler / dosyadan geri yükler. */
+@Composable
+private fun BackupCard() {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var status by remember { mutableStateOf<String?>(null) }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            status = app.namaztakip.data.Backup.export(context, uri).fold({ "Yedek kaydedildi ($it vakit kaydı)." }, { "Yedek kaydedilemedi: ${it.message}" })
+        }
+    }
+    val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            status = app.namaztakip.data.Backup.import(context, uri).fold(
+                { "Geri yüklendi ($it vakit kaydı). Ayarların tamamen uygulanması için uygulamayı yeniden açın." },
+                { "Geri yüklenemedi: ${it.message}" },
+            )
+        }
+    }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Hesap olmadığı için verilerin yalnızca bu telefonda durur. Telefon değiştirmeden önce yedek al, yeni telefonda geri yükle.",
+                style = MaterialTheme.typography.bodyMedium)
+            Text("Yedekte: kıldığın vakitler, kaza borcu, Ramazan ve oruç takibi, zikirler, tema ve kısayollar.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.Button(onClick = {
+                    saver.launch("salahly-yedek-${java.time.LocalDate.now()}.json")
+                }, Modifier.weight(1f)) { Text("Yedekle") }
+                androidx.compose.material3.OutlinedButton(onClick = { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }, Modifier.weight(1f)) { Text("Geri yükle") }
+            }
+            status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         }
     }
 }

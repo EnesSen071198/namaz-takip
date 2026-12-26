@@ -38,6 +38,11 @@ class NamazApp : Application() {
             }
         )
         nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DAILY, "Günün ayeti, hadisi ve duası", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Her sabah kısa bir ayet, hadis veya dua"
+            }
+        )
+        nm.createNotificationChannel(
             NotificationChannel(CHANNEL_CUMA, "Cuma hatırlatması", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Cuma sabahı Kehf sûresi, salavat ve cuma namazı hatırlatması"
             }
@@ -67,6 +72,7 @@ class NamazApp : Application() {
         const val CHANNEL_BEFORE = "before"
         const val CHANNEL_KERAHAT = "kerahat"
         const val CHANNEL_CUMA = "cuma"
+        const val CHANNEL_DAILY = "daily"
         const val CHANNEL_ALARM = "alarm_v1"
         const val CHANNEL_PIN = "pinned_v2"
     }

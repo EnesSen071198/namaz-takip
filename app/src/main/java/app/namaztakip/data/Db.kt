@@ -116,6 +116,15 @@ interface PrayerDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertKaza(entity: KazaEntity)
+
+    @Query("SELECT * FROM prayed")
+    suspend fun allPrayed(): List<PrayedEntry>
+
+    @Query("SELECT * FROM kaza")
+    suspend fun allKaza(): List<KazaEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPrayedAll(entries: List<PrayedEntry>)
 }
 
 @Database(entities = [PrayerDay::class, PrayedEntry::class, KazaEntity::class], version = 2, exportSchema = false)

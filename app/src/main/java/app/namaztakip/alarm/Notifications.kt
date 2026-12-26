@@ -117,6 +117,17 @@ object Notifications {
             .setTimeoutAfter(50 * 60_000L))
     }
 
+    /** Her sabah günün ayeti, hadisi veya duası (sırayla). */
+    fun showDaily(context: Context) {
+        val date = java.time.LocalDate.now()
+        val kind = app.namaztakip.data.DailyKind.entries[date.dayOfYear % 3]
+        val d = app.namaztakip.data.DailyContent.forDate(kind, date)
+        val text = "${d.text}\n— ${d.source}"
+        notify(context, 71, base(context, NamazApp.CHANNEL_DAILY, "📖 ${kind.title}", text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setTimeoutAfter(14 * 60 * 60_000L))
+    }
+
     /** Cuma sabahı hatırlatma. */
     fun showCuma(context: Context, ogleText: String) {
         val text = "Bugün Cuma. Kehf sûresini okumayı, bol salavat getirmeyi unutma. Cuma namazı öğle vaktinde ($ogleText). Gusül almak, güzel kokular sürünmek ve erken gitmek sünnettir."
