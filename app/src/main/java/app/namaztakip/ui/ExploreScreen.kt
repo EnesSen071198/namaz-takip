@@ -30,6 +30,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +59,22 @@ enum class ExploreSection(val title: String, val emoji: String, val colors: List
     GUNLER("Dinî Günler", "📅", listOf(0xFF5B4BA8, 0xFF2A2160)),
     PEYGAMBER("Peygamberler", "🌟", listOf(0xFFB8860B, 0xFF6B4A0B)),
     HADIS("Kırk Hadis", "📜", listOf(0xFF7A3E6E, 0xFF3B1C35)),
+    COCUK("Çocuk Köşesi", "🧸", listOf(0xFFFF8C61, 0xFFC2416B)),
+    ORUC("Oruç Rehberi", "🌙", listOf(0xFF3D5A98, 0xFF1A2550)),
+    ZEKAT("Zekât Hesapla", "💰", listOf(0xFF2E7D4F, 0xFF123A24)),
+    HAC("Hac, Umre, Kurban", "🕋", listOf(0xFF3A3A3A, 0xFF111111)),
+    SAHABE("Sahabeler", "🤍", listOf(0xFF8A2F8A, 0xFF46204A)),
+    TARIH("İslam Tarihi", "🏛️", listOf(0xFF9A4A26, 0xFF4E2817)),
 }
+
+/** Keşfet ana ekranındaki gruplar. */
+private val exploreGroups = listOf(
+    Triple("🎧", "Dinle ve izle", listOf(ExploreSection.RADYO, ExploreSection.DUVAR, ExploreSection.MOSQUE, ExploreSection.ZIKIR)),
+    Triple("🧸", "Çocuklar ve oyun", listOf(ExploreSection.COCUK, ExploreSection.QUIZ)),
+    Triple("🕌", "İbadet rehberi", listOf(ExploreSection.FIKIH, ExploreSection.KERAHAT, ExploreSection.NAFILE, ExploreSection.ORUC, ExploreSection.ZEKAT, ExploreSection.HAC)),
+    Triple("🤲", "Dua ve zikir", listOf(ExploreSection.DUALAR, ExploreSection.ESMA, ExploreSection.DAILY, ExploreSection.HADIS)),
+    Triple("📚", "Bilgi ve tarih", listOf(ExploreSection.PEYGAMBER, ExploreSection.SAHABE, ExploreSection.TARIH, ExploreSection.GUNLER)),
+)
 
 @Composable
 fun ExploreScreen(vm: MainViewModel) {
@@ -87,6 +104,12 @@ fun ExploreScreen(vm: MainViewModel) {
                     ExploreSection.GUNLER -> GunlerScreen()
                     ExploreSection.PEYGAMBER -> PeygamberScreen()
                     ExploreSection.HADIS -> HadisScreen()
+                    ExploreSection.COCUK -> CocukScreen()
+                    ExploreSection.ORUC -> FikihScreen(app.namaztakip.content.Oruc.sections)
+                    ExploreSection.ZEKAT -> ZekatScreen()
+                    ExploreSection.HAC -> FikihScreen(app.namaztakip.content.HacUmre.sections)
+                    ExploreSection.SAHABE -> FikihScreen(app.namaztakip.content.Sahabeler.sections, "Kaynak: Diyanet İslâm Ansiklopedisi.")
+                    ExploreSection.TARIH -> FikihScreen(app.namaztakip.content.Tarih.sections, "Tarihler milâdîdir. Kaynak: Diyanet İslâm Ansiklopedisi.")
                 }
             }
         }
@@ -101,7 +124,10 @@ fun ExploreScreen(vm: MainViewModel) {
         modifier = Modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(2) }) { ScreenTitle("Keşfet", subtitle = "Bilgi, dua ve ilham", emoji = "✨") }
-        items(ExploreSection.entries) { s ->
+        item(span = { GridItemSpan(2) }) { ExploreHero { vm.exploreSection.value = it } }
+        exploreGroups.forEach { (gEmoji, gTitle, secs) ->
+        item(span = { GridItemSpan(2) }) { GroupHeader(gEmoji, gTitle, MaterialTheme.colorScheme.primary) }
+        items(secs) { s ->
             val subtitle = when (s) {
                 ExploreSection.ESMA -> EsmaulHusna.forDate().name
                 ExploreSection.MOSQUE -> "${Mosques.list.size} cami, fotoğraflı"
@@ -117,8 +143,15 @@ fun ExploreScreen(vm: MainViewModel) {
                 ExploreSection.GUNLER -> app.namaztakip.content.DiniGunler.next()?.let { "Sıradaki: ${it.name}" } ?: "Kandil ve bayramlar"
                 ExploreSection.PEYGAMBER -> "Kur'an'da adı geçen 25 peygamber"
                 ExploreSection.HADIS -> "${app.namaztakip.content.Hadisler.list.size} hadis-i şerif"
+                ExploreSection.COCUK -> "Elif-Bâ, oyun, yarışma"
+                ExploreSection.ORUC -> "Farzlar, bozanlar, nafile oruç"
+                ExploreSection.ZEKAT -> "Nisap ve zekât hesabı"
+                ExploreSection.HAC -> "Adım adım hac ve umre"
+                ExploreSection.SAHABE -> "${app.namaztakip.content.Sahabeler.sections.size} sahabenin hayatı"
+                ExploreSection.TARIH -> "Siyer ve önemli olaylar"
             }
             CategoryTile(s, subtitle) { vm.exploreSection.value = s }
+        }
         }
     }
 }
@@ -140,5 +173,39 @@ private fun CategoryTile(s: ExploreSection, subtitle: String, onClick: () -> Uni
             Spacer(Modifier.height(2.dp))
             Text(subtitle, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
         }
+    }
+}
+
+/** Keşfet'in üstünde günün öne çıkanları: günün esması, sıradaki mübarek gün, çocuk köşesi. */
+@Composable
+private fun ExploreHero(onOpen: (ExploreSection) -> Unit) {
+    val esma = remember { EsmaulHusna.forDate() }
+    val next = remember { app.namaztakip.content.DiniGunler.next() }
+    val hadis = remember { app.namaztakip.content.Hadisler.list[java.time.LocalDate.now().dayOfYear % app.namaztakip.content.Hadisler.list.size] }
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { HeroCard("Günün esması", esma.name, esma.meaning, listOf(0xFF1B6B4F, 0xFF0B2E22)) { onOpen(ExploreSection.ESMA) } }
+        item { HeroCard("Günün hadisi", "“${hadis.text}”", hadis.source, listOf(0xFF7A3E6E, 0xFF3B1C35)) { onOpen(ExploreSection.HADIS) } }
+        next?.let { g ->
+            item {
+                val left = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), g.date)
+                HeroCard("Sıradaki mübarek gün", "${g.emoji} ${g.name}", if (left <= 0) "Bugün" else "$left gün kaldı", listOf(0xFF5B4BA8, 0xFF2A2160)) { onOpen(ExploreSection.GUNLER) }
+            }
+        }
+        item { HeroCard("Çocuklar için", "🧸 Çocuk Köşesi", "Elif-Bâ, hafıza oyunu, yarışma", listOf(0xFFFF8C61, 0xFFC2416B)) { onOpen(ExploreSection.COCUK) } }
+    }
+}
+
+@Composable
+private fun HeroCard(label: String, title: String, sub: String, colors: List<Long>, onClick: () -> Unit) {
+    Column(
+        Modifier.width(260.dp).height(130.dp).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(colors.map { Color(it) })).clickable(onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge)
+        Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(sub, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

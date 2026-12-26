@@ -88,26 +88,7 @@ fun DualarScreen() {
             GridTile(d.title, d.where, TilePalette.of(i), height = 150.dp, top = { TileEmoji(d.emoji) }) { open = i }
         }
     }
-    all.getOrNull(open)?.let { d ->
-        DetailSheet("${d.emoji}  ${d.title}", onDismiss = { open = -1 }) {
-            Text(d.where, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (d.arabicText.isNotEmpty()) {
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
-                    Text(
-                        d.arabicText, fontSize = 24.sp, lineHeight = 44.sp, color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)).padding(16.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                    )
-                }
-            }
-            Text("Okunuşu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(d.okunus, style = MaterialTheme.typography.bodyLarge, lineHeight = 26.sp)
-            Text("Anlamı", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(d.meal, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
-            ShareButton("${d.title}\n\n${d.arabicText}\n\n${d.okunus}\n\n${d.meal}")
-        }
-    }
+    all.getOrNull(open)?.let { d -> DuaSheet(d) { open = -1 } }
 }
 
 @Composable
@@ -229,5 +210,27 @@ fun GunlerScreen(asTab: Boolean = false) {
             if (left >= 0) androidx.compose.material3.Button(onClick = { addToCalendar(g) }, modifier = Modifier.fillMaxWidth()) { Text("📅 Takvime ekle") }
             ShareButton("${g.emoji} ${g.name}\n${g.date.format(fmt)}\n\n${g.info}")
         }
+    }
+}
+
+@Composable
+fun DuaSheet(d: app.namaztakip.content.Dua, onDismiss: () -> Unit) {
+        DetailSheet("${d.emoji}  ${d.title}", onDismiss = onDismiss) {
+            Text(d.where, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (d.arabicText.isNotEmpty()) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+                    Text(
+                        d.arabicText, fontSize = 24.sp, lineHeight = 44.sp, color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)).padding(16.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    )
+                }
+            }
+            Text("Okunuşu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(d.okunus, style = MaterialTheme.typography.bodyLarge, lineHeight = 26.sp)
+            Text("Anlamı", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(d.meal, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+            ShareButton("${d.title}\n\n${d.arabicText}\n\n${d.okunus}\n\n${d.meal}")
     }
 }

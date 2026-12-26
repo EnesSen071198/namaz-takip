@@ -170,11 +170,11 @@ fun DailyScreen() {
 }
 
 @Composable
-fun FikihScreen() {
+fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sections, note: String = "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.") {
     var open by rememberSaveable { mutableIntStateOf(-1) }
     Grid2 {
-        items(Fikih.sections.size) { i ->
-            val s = Fikih.sections[i]
+        items(sections.size) { i ->
+            val s = sections[i]
             GridTile(
                 title = s.title,
                 subtitle = "${s.items.size} başlık",
@@ -184,13 +184,13 @@ fun FikihScreen() {
         }
         item(span = { GridItemSpan(2) }) {
             Text(
-                "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.",
+                note,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
     }
-    Fikih.sections.getOrNull(open)?.let { s ->
+    sections.getOrNull(open)?.let { s ->
         DetailSheet("${s.emoji}  ${s.title}", onDismiss = { open = -1 }) {
             Text(s.intro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             s.items.forEachIndexed { j, (title, body) ->

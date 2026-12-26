@@ -72,10 +72,33 @@ enum class Shortcut(val emoji: String, val label: String, val tab: Tab, val sect
     HADIS("📜", "Kırk Hadis", Tab.EXPLORE, ExploreSection.HADIS, listOf(0xFF7A3E6E, 0xFF3B1C35)),
     TRACK("✅", "Takip", Tab.TRACK, null, listOf(0xFF5B4BA8, 0xFF2A2160)),
     SETTINGS("⏰", "Alarmlar", Tab.SETTINGS, null, listOf(0xFF4A5568, 0xFF1F2733)),
+    RADYO("📻", "Radyo", Tab.EXPLORE, ExploreSection.RADYO, listOf(0xFF0F5C45, 0xFF083A2C)),
+    COCUK("🧸", "Çocuk", Tab.EXPLORE, ExploreSection.COCUK, listOf(0xFFFF8C61, 0xFFC2416B)),
+    DUVAR("🖼️", "Duvar kâğıdı", Tab.EXPLORE, ExploreSection.DUVAR, listOf(0xFF23408E, 0xFF0A1A44)),
+    KERAHAT("⛔", "Kerahat", Tab.EXPLORE, ExploreSection.KERAHAT, listOf(0xFFB3412F, 0xFF6B1F14)),
+    ZEKAT("💰", "Zekât", Tab.EXPLORE, ExploreSection.ZEKAT, listOf(0xFF2E7D4F, 0xFF123A24)),
+    KURAN("📖", "Kur'an", Tab.QURAN, null, listOf(0xFFC08A1E, 0xFF6B4A0B)),
     ;
 
+    /** Kısayolun altında görünen kısa canlı bilgi. */
+    fun hint(): String = when (this) {
+        GUNLER -> app.namaztakip.content.DiniGunler.next()?.let { g ->
+            val d = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), g.date)
+            if (d <= 0) "Bugün" else "$d gün"
+        } ?: ""
+        ESMA -> app.namaztakip.content.EsmaulHusna.forDate().name
+        RADYO -> "Canlı"
+        QIBLA -> "Pusula"
+        ZIKIR -> "Tesbihat"
+        QUIZ -> "Oyna"
+        COCUK -> "Oyunlar"
+        KERAHAT -> "Vakitler"
+        KURAN -> "Sureler"
+        else -> ""
+    }
+
     companion object {
-        val default = listOf(ZIKIR, QIBLA, MOSQUE, NAFILE, QUIZ, FIKIH, ESMA)
+        val default = listOf(ZIKIR, RADYO, GUNLER, KURAN, COCUK, QUIZ, ESMA, DUALAR)
     }
 }
 
@@ -89,6 +112,12 @@ private object ShortcutStore {
         if (!prefs.getBoolean("zikir_added", false)) {
             if (Shortcut.ZIKIR !in list) list = listOf(Shortcut.ZIKIR) + list
             prefs.edit().putBoolean("zikir_added", true).putString(KEY, list.joinToString(",") { it.name }).apply()
+        }
+        // 1.5.0: yeni kısayolları (radyo, çocuk, mübarek günler, Kur'an) mevcut kullanıcılara bir kez ekle.
+        if (!prefs.getBoolean("v15_added", false)) {
+            val add = listOf(Shortcut.RADYO, Shortcut.COCUK, Shortcut.GUNLER, Shortcut.KURAN).filter { it !in list }
+            list = (list.take(4) + add + list.drop(4))
+            prefs.edit().putBoolean("v15_added", true).putString(KEY, list.joinToString(",") { it.name }).apply()
         }
         return list
     }
@@ -106,17 +135,24 @@ fun ShortcutsRow(onNavigate: (Tab, ExploreSection?) -> Unit) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader("Kısayollar", trailing = "Düzenle", onTrailing = { editing = true })
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            items(list, key = { it.name }) { s ->
-                ShortcutTile(s.emoji, s.label, Brush.linearGradient(s.colors.map { Color(it) })) { onNavigate(s.tab, s.section) }
+        val tiles = list.take(8)
+        tiles.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { s ->
+                    ShortcutTile(s.emoji, s.label, Brush.linearGradient(s.colors.map { Color(it) }), hint = s.hint(), modifier = Modifier.weight(1f)) { onNavigate(s.tab, s.section) }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
-            item {
-                ShortcutTile("✏️", "Düzenle", Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surfaceContainerHigh)), dark = true) { editing = true }
+        }
+        if (list.size > 8) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(list.drop(8), key = { it.name }) { s ->
+                    ShortcutTile(s.emoji, s.label, Brush.linearGradient(s.colors.map { Color(it) }), hint = s.hint(), modifier = Modifier.width(84.dp)) { onNavigate(s.tab, s.section) }
+                }
             }
+        }
+        if (list.isEmpty()) {
+            ShortcutTile("✏️", "Kısayol ekle", Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surfaceContainerHigh)), dark = true, modifier = Modifier.fillMaxWidth()) { editing = true }
         }
     }
 
@@ -172,16 +208,21 @@ private fun EditRow(s: Shortcut, actions: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ShortcutTile(emoji: String, label: String, brush: Brush, dark: Boolean = false, onClick: () -> Unit) {
+private fun ShortcutTile(emoji: String, label: String, brush: Brush, dark: Boolean = false, hint: String = "", modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        Modifier.width(84.dp).clip(RoundedCornerShape(22.dp)).background(brush).clickable(onClick = onClick).padding(vertical = 14.dp),
+        modifier.clip(RoundedCornerShape(22.dp)).background(brush).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(emoji, fontSize = 26.sp)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             color = if (dark) MaterialTheme.colorScheme.onSurface else Color.White,
+        )
+        if (hint.isNotEmpty()) Text(
+            hint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            color = if (dark) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.78f),
         )
     }
 }

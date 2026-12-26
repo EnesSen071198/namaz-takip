@@ -63,13 +63,32 @@ sleep 5
 adb shell input tap 540 900
 shot 8-DUVAR-detail 3
 adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE
+sleep 4
+adb shell input swipe 540 1700 540 700 400
+shot 3-EXPLORE-2 2
+adb shell input swipe 540 1700 540 700 400
+shot 3-EXPLORE-3 2
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section COCUK
+sleep 4
+adb shell input tap 800 900
+shot 8-COCUK-hafiza 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab QURAN
+sleep 4
+adb shell input swipe 540 1800 540 300 300
+adb shell input swipe 540 1800 540 300 300
+adb shell input swipe 540 1800 540 300 300
+shot 3-QURAN-dualar 3
+adb shell am force-stop $P
 adb shell am start -W -n $A --es tab SETTINGS
 sleep 4
 adb shell input swipe 540 1800 540 700 400
 shot 3-SETTINGS-2 2
 adb shell input swipe 540 1800 540 700 400
 shot 3-SETTINGS-3 2
-for s in KERAHAT RADYO DUVAR ZIKIR ESMA NAFILE DAILY MOSQUE QUIZ FIKIH DUALAR GUNLER PEYGAMBER HADIS; do
+for s in COCUK ZEKAT ORUC SAHABE TARIH KERAHAT RADYO DUVAR ZIKIR ESMA NAFILE DAILY MOSQUE QUIZ FIKIH DUALAR GUNLER PEYGAMBER HADIS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab EXPLORE --es section $s
   shot "8-$s" 5

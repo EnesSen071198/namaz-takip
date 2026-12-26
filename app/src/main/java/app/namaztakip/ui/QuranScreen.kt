@@ -101,6 +101,7 @@ fun QuranScreen() {
     val context = LocalContext.current
     val data = remember { load(context) }
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    var dua by rememberSaveable { mutableStateOf(-1) }
     open?.let { no ->
         BackHandler { open = null }
         SureDetail(Sureler.list.first { it.no == no }, data[no]) { open = null }
@@ -132,7 +133,15 @@ fun QuranScreen() {
                 top = { Text(data[s.no]?.arabic?.removePrefix("سُورَةُ ")?.trim() ?: "", color = Color.White, fontSize = 22.sp) },
             ) { open = s.no }
         }
+        item(span = { GridItemSpan(2) }) {
+            GroupHeader("🤲", "Kur'an'daki dualar (${app.namaztakip.content.KuranDualari.list.size})", MaterialTheme.colorScheme.primary)
+        }
+        items(app.namaztakip.content.KuranDualari.list.size) { i ->
+            val d = app.namaztakip.content.KuranDualari.list[i]
+            GridTile(d.title, d.where.substringBefore(" ·"), TilePalette.of(i + 5), height = 130.dp, top = { TileEmoji(d.emoji) }) { dua = i }
+        }
     }
+    app.namaztakip.content.KuranDualari.list.getOrNull(dua)?.let { d -> DuaSheet(d) { dua = -1 } }
 }
 
 private enum class View(val label: String) { ALL("Hepsi"), AR("Arapça"), OKUNUS("Okunuş"), MEAL("Meal") }
