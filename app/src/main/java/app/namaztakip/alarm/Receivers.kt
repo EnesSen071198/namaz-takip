@@ -33,6 +33,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     AlarmScheduler.TYPE_ALARM ->
                         Notifications.showAlarm(context, vakit, date, timeText, minutes)
                     AlarmScheduler.TYPE_KERAHAT -> Notifications.showKerahat(context, minutes, timeText)
+                    AlarmScheduler.TYPE_CUMA -> Notifications.showCuma(context, timeText)
                 }
             }
             when (type) {

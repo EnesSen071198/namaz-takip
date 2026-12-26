@@ -37,6 +37,11 @@ class NamazApp : Application() {
                 description = "Namaz kılınması mekruh olan vakit başladığında uyarır"
             }
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_CUMA, "Cuma hatırlatması", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Cuma sabahı Kehf sûresi, salavat ve cuma namazı hatırlatması"
+            }
+        )
         app.namaztakip.alarm.Sounds.ensureChannels(this)
         nm.deleteNotificationChannel("pinned")
         nm.createNotificationChannel(
@@ -61,6 +66,7 @@ class NamazApp : Application() {
         const val CHANNEL_VAKIT = "vakit"
         const val CHANNEL_BEFORE = "before"
         const val CHANNEL_KERAHAT = "kerahat"
+        const val CHANNEL_CUMA = "cuma"
         const val CHANNEL_ALARM = "alarm_v1"
         const val CHANNEL_PIN = "pinned_v2"
     }

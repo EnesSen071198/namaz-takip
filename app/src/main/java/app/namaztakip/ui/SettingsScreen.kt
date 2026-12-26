@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import kotlinx.coroutines.launch
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -83,6 +84,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
             )
         }
         item { GroupHeader("⏰", "Vakit bildirimleri ve alarm", androidx.compose.ui.graphics.Color(0xFFC08A1E)) }
+        item { ExtraNotifCard() }
         items(Vakit.entries) { v ->
             VakitSettingCard(
                 vakit = v,
@@ -311,6 +313,39 @@ private fun SilentCard(
                 "Süre bitince telefon eski moduna döner. Bu arada modu kendiniz değiştirirseniz dokunulmaz.",
                 style = MaterialTheme.typography.bodySmall,
             )
+        }
+    }
+}
+
+/** Cuma ve kerahat hatırlatmaları. */
+@Composable
+private fun ExtraNotifCard() {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var cuma by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.cumaEnabled(context)) }
+    var kerahat by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.kerahatEnabled(context)) }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("🕌 Cuma hatırlatması", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Cuma sabahı Kehf sûresi, salavat ve cuma namazı", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = cuma, onCheckedChange = {
+                    cuma = it; app.namaztakip.alarm.AlarmScheduler.setCumaEnabled(context, it)
+                    scope.launch { app.namaztakip.alarm.AlarmScheduler.scheduleAll(context) }
+                })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("⛔ Kerahat uyarısı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Namaz kılınmayan vakit başlayınca", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = kerahat, onCheckedChange = {
+                    kerahat = it; app.namaztakip.alarm.AlarmScheduler.setKerahatEnabled(context, it)
+                    scope.launch { app.namaztakip.alarm.AlarmScheduler.scheduleAll(context) }
+                })
+            }
         }
     }
 }

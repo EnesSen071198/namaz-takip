@@ -65,15 +65,17 @@ enum class ExploreSection(val title: String, val emoji: String, val colors: List
     HAC("Hac, Umre, Kurban", "🕋", listOf(0xFF3A3A3A, 0xFF111111)),
     SAHABE("Sahabeler", "🤍", listOf(0xFF8A2F8A, 0xFF46204A)),
     TARIH("İslam Tarihi", "🏛️", listOf(0xFF9A4A26, 0xFF4E2817)),
+    KAZAORUC("Kaza Orucu", "📆", listOf(0xFF3D5A98, 0xFF1A2550)),
+    KABE("Kâbe-i Muazzama", "🕋", listOf(0xFF2A2A2A, 0xFF000000)),
 }
 
 /** Keşfet ana ekranındaki gruplar. */
 private val exploreGroups = listOf(
     Triple("🎧", "Dinle ve izle", listOf(ExploreSection.RADYO, ExploreSection.DUVAR, ExploreSection.MOSQUE, ExploreSection.ZIKIR)),
     Triple("🧸", "Çocuklar ve oyun", listOf(ExploreSection.COCUK, ExploreSection.QUIZ)),
-    Triple("🕌", "İbadet rehberi", listOf(ExploreSection.FIKIH, ExploreSection.KERAHAT, ExploreSection.NAFILE, ExploreSection.ORUC, ExploreSection.ZEKAT, ExploreSection.HAC)),
+    Triple("🕌", "İbadet rehberi", listOf(ExploreSection.FIKIH, ExploreSection.KERAHAT, ExploreSection.NAFILE, ExploreSection.ORUC, ExploreSection.KAZAORUC, ExploreSection.ZEKAT, ExploreSection.HAC)),
     Triple("🤲", "Dua ve zikir", listOf(ExploreSection.DUALAR, ExploreSection.ESMA, ExploreSection.DAILY, ExploreSection.HADIS)),
-    Triple("📚", "Bilgi ve tarih", listOf(ExploreSection.PEYGAMBER, ExploreSection.SAHABE, ExploreSection.TARIH, ExploreSection.GUNLER)),
+    Triple("📚", "Bilgi ve tarih", listOf(ExploreSection.KABE, ExploreSection.PEYGAMBER, ExploreSection.SAHABE, ExploreSection.TARIH, ExploreSection.GUNLER)),
 )
 
 @Composable
@@ -107,6 +109,8 @@ fun ExploreScreen(vm: MainViewModel, onQibla: () -> Unit = {}) {
                     ExploreSection.COCUK -> CocukScreen()
                     ExploreSection.ORUC -> FikihScreen(app.namaztakip.content.Oruc.sections)
                     ExploreSection.ZEKAT -> ZekatScreen()
+                    ExploreSection.KAZAORUC -> KazaOrucScreen()
+                    ExploreSection.KABE -> FikihScreen(app.namaztakip.content.Kabe.sections, "Kaynak: Diyanet İslâm Ansiklopedisi, \"Kâbe\" ve \"Mescid-i Harâm\" maddeleri.")
                     ExploreSection.HAC -> FikihScreen(app.namaztakip.content.HacUmre.sections)
                     ExploreSection.SAHABE -> FikihScreen(app.namaztakip.content.Sahabeler.sections, "Kaynak: Diyanet İslâm Ansiklopedisi.", tileSub = { "Hayatı ve örnekliği" })
                     ExploreSection.TARIH -> FikihScreen(app.namaztakip.content.Tarih.sections, "Tarihler milâdîdir. Kaynak: Diyanet İslâm Ansiklopedisi.")
@@ -147,6 +151,8 @@ fun ExploreScreen(vm: MainViewModel, onQibla: () -> Unit = {}) {
                 ExploreSection.COCUK -> "Elif-Bâ, oyun, yarışma"
                 ExploreSection.ORUC -> "Farzlar, bozanlar, nafile oruç"
                 ExploreSection.ZEKAT -> "Nisap ve zekât hesabı"
+                ExploreSection.KAZAORUC -> "Borç sayacı ve bilgiler"
+                ExploreSection.KABE -> "Tarihi, bölümleri, Mescid-i Harâm"
                 ExploreSection.HAC -> "Adım adım hac ve umre"
                 ExploreSection.SAHABE -> "${app.namaztakip.content.Sahabeler.sections.size} sahabenin hayatı"
                 ExploreSection.TARIH -> "Siyer ve önemli olaylar"

@@ -12,4 +12,6 @@
     <string name="widget_mosque">Günün camii</string>
     <string name="widget_mosque_desc">Her gün farklı bir caminin fotoğrafı</string>
     <string name="widget_times_desc">5 vakit ve geri sayım</string>
+    <string name="widget_ramazan">Ramazan: iftar ve sahur</string>
+    <string name="widget_ramazan_desc">İftara ve sahura kalan süre</string>
 </resources>

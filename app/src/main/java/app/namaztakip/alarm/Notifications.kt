@@ -117,6 +117,14 @@ object Notifications {
             .setTimeoutAfter(50 * 60_000L))
     }
 
+    /** Cuma sabahı hatırlatma. */
+    fun showCuma(context: Context, ogleText: String) {
+        val text = "Bugün Cuma. Kehf sûresini okumayı, bol salavat getirmeyi unutma. Cuma namazı öğle vaktinde ($ogleText). Gusül almak, güzel kokular sürünmek ve erken gitmek sünnettir."
+        notify(context, 70, base(context, NamazApp.CHANNEL_CUMA, "🕌 Hayırlı Cumalar", text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setTimeoutAfter(8 * 60 * 60_000L))
+    }
+
     fun cancel(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(id)
 
     private fun base(context: Context, channel: String, title: String, text: String) =

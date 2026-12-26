@@ -31,6 +31,12 @@ class NextPrayerWidget : AppWidgetProvider() {
     }
 }
 
+class RamazanWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        launchAsync { WidgetUpdater.updateAll(context) }
+    }
+}
+
 class TimesWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         launchAsync { WidgetUpdater.updateAll(context) }
@@ -60,11 +66,13 @@ object WidgetUpdater {
         val manager = AppWidgetManager.getInstance(context)
         val nextIds = manager.getAppWidgetIds(ComponentName(context, NextPrayerWidget::class.java))
         val timesIds = manager.getAppWidgetIds(ComponentName(context, TimesWidget::class.java))
-        if (nextIds.isEmpty() && timesIds.isEmpty()) return
+        val ramazanIds = manager.getAppWidgetIds(ComponentName(context, RamazanWidget::class.java))
+        if (nextIds.isEmpty() && timesIds.isEmpty() && ramazanIds.isEmpty()) return
 
         val repo = context.repo
         val settings = repo.settings.current()
         val days = repo.upcomingDays(2)
+        if (ramazanIds.isNotEmpty()) manager.updateAppWidget(ramazanIds, buildRamazan(context, days, settings))
         val next = Repository.nextEvent(days)
         val today = LocalDate.now().toString()
         val prayedToday = repo.prayedOn(today)
@@ -103,6 +111,53 @@ object WidgetUpdater {
             views.setCountdown(next)
             views.setTextViewText(R.id.subtitle, "${next.day.timeText(next.vakit)} · ${s.placeLabel}")
         }
+        return views
+    }
+
+    /** Ramazan'da iftara/sahura geri sayım; Ramazan dışında Ramazan'a kalan gün ve bugünkü sahur/iftar saatleri. */
+    private fun buildRamazan(context: Context, days: List<PrayerDay>, s: AppSettings): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_ramazan)
+        views.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(
+            context, 3, Intent(context, AppActivity::class.java).putExtra("tab", "RAMAZAN"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        ))
+        val todayDate = LocalDate.now()
+        val today = days.firstOrNull { it.date == todayDate.toString() }
+        val range = app.namaztakip.ui.RamazanTakvim.range(todayDate)
+        val inRamadan = range != null && !todayDate.isBefore(range.first) && todayDate.isBefore(range.second)
+        if (today == null) {
+            views.setTextViewText(R.id.title, "🌙 Ramazan")
+            views.setTextViewText(R.id.count, "")
+            views.setViewVisibility(R.id.countdown, View.GONE)
+            views.setTextViewText(R.id.subtitle, if (s.hasLocation) "Vakitleri yüklemek için açın" else "Konum seçin")
+            return views
+        }
+        val now = ZonedDateTime.now()
+        val imsak = today.at(Vakit.IMSAK)
+        val iftar = today.at(Vakit.AKSAM)
+        val tomorrow = days.firstOrNull { it.date > today.date }
+        val (label, target) = when {
+            now.isBefore(imsak) -> "Sahura kalan" to imsak
+            now.isBefore(iftar) -> "İftara kalan" to iftar
+            else -> "Sahura kalan" to tomorrow?.at(Vakit.IMSAK)
+        }
+        if (inRamadan) {
+            val dayNo = java.time.temporal.ChronoUnit.DAYS.between(range!!.first, todayDate) + 1
+            views.setTextViewText(R.id.title, "🌙 $label")
+            views.setTextViewText(R.id.count, "$dayNo. gün")
+            if (target != null) {
+                val remaining = target.toInstant().toEpochMilli() - System.currentTimeMillis()
+                views.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + remaining, null, true)
+                views.setChronometerCountDown(R.id.countdown, true)
+                views.setViewVisibility(R.id.countdown, View.VISIBLE)
+            } else views.setViewVisibility(R.id.countdown, View.GONE)
+        } else {
+            val left = range?.let { java.time.temporal.ChronoUnit.DAYS.between(todayDate, it.first) }
+            views.setTextViewText(R.id.title, if (left != null && left > 0) "🌙 Ramazan'a $left gün" else "🌙 Ramazan")
+            views.setTextViewText(R.id.count, "")
+            views.setViewVisibility(R.id.countdown, View.GONE)
+        }
+        views.setTextViewText(R.id.subtitle, "Sahur ${today.imsak} · İftar ${today.aksam}")
         return views
     }
 

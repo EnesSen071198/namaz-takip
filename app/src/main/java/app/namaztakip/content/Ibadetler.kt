@@ -184,3 +184,41 @@ object Tarih {
             )),
     )
 }
+
+object Kabe {
+    val sections = listOf(
+        FikihSection("Kâbe nedir", "🕋",
+            "Kâbe, Mekke'de Mescid-i Harâm'ın ortasında bulunan, yeryüzünde Allah'a ibadet için kurulan ilk mabettir (Âl-i İmrân 96). Müslümanların kıblesidir; dünyanın her yerinde namaz ona yönelerek kılınır.",
+            listOf(
+                "Adı" to "\"Kâbe\" küp biçiminde, dört köşeli yapı demektir. Kur'an'da \"Beytullah\" (Allah'ın evi), \"el-Beytü'l-Harâm\" ve \"el-Beytü'l-Atîk\" (eski ev) diye de anılır.",
+                "Ölçüleri" to "Yüksekliği yaklaşık 15 metre, kenarları yaklaşık 12 ve 10 metredir. Taştan yapılmıştır.",
+                "Kıble oluşu" to "Hicretten yaklaşık 16-17 ay sonra Bakara 144. ayetle kıble Kudüs'teki Mescid-i Aksâ'dan Kâbe'ye çevrildi.",
+            )),
+        FikihSection("Kâbe'nin tarihi", "📜",
+            "Kâbe'nin temelleri çok eskiye dayanır ve tarih boyunca birkaç kez yeniden inşa edilmiştir.",
+            listOf(
+                "Hz. İbrâhim ve Hz. İsmâil" to "Kur'an, Hz. İbrâhim ile oğlu Hz. İsmâil'in Kâbe'nin temellerini yükselttiğini bildirir (Bakara 127).",
+                "Kureyş'in inşası" to "Peygamberimiz 35 yaşındayken Kureyş Kâbe'yi yeniden yaptı. Hacerülesved'i yerine koyma anlaşmazlığını Peygamberimiz, taşı bir örtüye koyup kabile reislerine birlikte taşıtarak çözdü.",
+                "Mekke'nin fethi (630)" to "Peygamberimiz Kâbe'deki 360 putu kırdırdı ve Kâbe'yi yeniden tevhidin merkezi yaptı.",
+                "Osmanlı dönemi" to "1630'daki selde zarar gören Kâbe, Sultan IV. Murad döneminde yeniden inşa edildi. Bugünkü yapı büyük ölçüde bu dönemden kalmadır.",
+            )),
+        FikihSection("Kâbe'nin bölümleri", "🧭",
+            "Kâbe'nin ve çevresinin her bölümünün ayrı bir adı ve önemi vardır.",
+            listOf(
+                "Hacerülesved" to "Kâbe'nin doğu köşesindeki siyah taş. Tavaf buradan başlar ve burada biter. Selamlanır veya mümkünse öpülür.",
+                "Rüknü Yemânî" to "Yemen tarafındaki köşe. Tavafta mümkünse elle dokunulur.",
+                "Mültezem" to "Hacerülesved ile Kâbe kapısı arasındaki duvar. Duaların kabul edildiği yerlerdendir.",
+                "Hatîm (Hicr-i İsmâil)" to "Kâbe'nin kuzeyindeki yarım daire şeklindeki alçak duvarla çevrili bölüm. Aslında Kâbe'ye dahildir; tavaf onun dışından yapılır.",
+                "Altın oluk (Mîzâb)" to "Kâbe'nin damındaki yağmur suyunu Hatîm'e akıtan oluk.",
+                "Makâm-ı İbrâhim" to "Hz. İbrâhim'in Kâbe'yi inşa ederken üzerine çıktığı taş. Tavaftan sonraki iki rekât namazın mümkünse arkasında kılınması sünnettir.",
+                "Kiswe (Örtü)" to "Kâbe'yi örten, üzerinde ayetler altın sırmayla işlenmiş siyah örtü. Her yıl hac mevsiminde yenilenir.",
+            )),
+        FikihSection("Mescid-i Harâm ve Zemzem", "💧",
+            "Kâbe'yi çevreleyen Mescid-i Harâm, dünyanın en büyük camisidir. Peygamberimiz burada kılınan bir namazın başka mescitlerde kılınan yüz bin namazdan daha faziletli olduğunu bildirmiştir.",
+            listOf(
+                "Zemzem" to "Hz. Hâcer ile bebek Hz. İsmâil susuz kaldığında Allah'ın lütfuyla çıkan sudur. Bugün de akmaya devam eder; ayakta, kıbleye dönerek ve dua ederek içilmesi müstehaptır.",
+                "Safâ ve Merve" to "Hz. Hâcer'in su ararken yedi kez gidip geldiği iki tepe. Hac ve umrede sa'y burada yapılır; bugün mescidin içindedir.",
+                "Üç mescit" to "Peygamberimiz yalnızca üç mescide ibadet niyetiyle yolculuk yapılabileceğini bildirmiştir: Mescid-i Harâm, Mescid-i Nebevî ve Mescid-i Aksâ.",
+            )),
+    )
+}

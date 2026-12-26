@@ -385,3 +385,73 @@ val CrescentIcon: androidx.compose.ui.graphics.vector.ImageVector =
             fill = androidx.compose.ui.graphics.SolidColor(Color.Black),
         )
     }.build()
+
+/** Keşfet → Kaza Orucu: borç sayacı, toplu ekleme ve tutulan kaza orucu sayısı. Ramazan sekmesiyle aynı kaydı kullanır. */
+@Composable
+fun KazaOrucScreen() {
+    val context = LocalContext.current
+    val store = remember { RamazanStore(context) }
+    var tick by remember { mutableIntStateOf(0) }
+    tick.let { }
+    val borc = store.int("kaza_oruc")
+    val tutulan = store.int("kaza_oruc_tutulan")
+    var bulk by rememberSaveable { mutableStateOf("") }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF3D5A98), Color(0xFF1A2550)))).padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Kalan kaza orucu", color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge)
+                Text("$borc gün", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
+                Text("Şimdiye kadar $tutulan gün kaza ettin", color = Color.White.copy(alpha = 0.85f))
+                Spacer(Modifier.height(12.dp))
+                FilledTonalButton(
+                    onClick = { if (borc > 0) { store.setInt("kaza_oruc", borc - 1); store.setInt("kaza_oruc_tutulan", tutulan + 1); tick++ } },
+                    enabled = borc > 0,
+                ) { Text("✓ Bugün bir kaza orucu tuttum") }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Borcu düzenle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Kaza orucu borcu", Modifier.weight(1f))
+                        TextButton(onClick = { store.setInt("kaza_oruc", (borc - 1).coerceAtLeast(0)); tick++ }) { Text("−", fontSize = 22.sp) }
+                        Text("$borc", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { store.setInt("kaza_oruc", borc + 1); tick++ }) { Text("+", fontSize = 22.sp) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        androidx.compose.material3.OutlinedTextField(
+                            bulk, { v -> bulk = v.filter { it.isDigit() }.take(4) }, Modifier.weight(1f),
+                            label = { Text("Toplu ekle (gün)") }, singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                        )
+                        FilledTonalButton(onClick = { bulk.toIntOrNull()?.let { store.setInt("kaza_oruc", borc + it); bulk = ""; tick++ } }) { Text("Ekle") }
+                    }
+                    Text("Örneğin 3 yıl Ramazan orucu tutamadıysan yaklaşık 3 × 30 = 90 gün ekleyebilirsin.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Kaza orucu hakkında", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    listOf(
+                        "Kimler kaza eder" to "Hastalık, yolculuk, hamilelik, emzirme, hayız ve lohusalık gibi bir sebeple tutulamayan veya bozulan Ramazan oruçları kaza edilir.",
+                        "Ne zaman tutulur" to "Bayram günleri dışında yılın her günü tutulabilir. Bir sonraki Ramazan'a kadar tutulması tavsiye edilir, ama gecikirse de borç düşmez.",
+                        "Niyet" to "Kaza orucuna geceden ya da en geç imsaktan önce niyet edilmelidir. \"Niyet ettim Allah rızası için kaza orucunu tutmaya\" denir.",
+                        "Art arda mı" to "Kaza oruçlarının peş peşe tutulması gerekmez, ayrı ayrı günlerde tutulabilir.",
+                        "Kefaret" to "Ramazan orucunu özürsüz ve bilerek bozan, kazanın yanında 60 gün aralıksız kefaret orucu tutar. Bu sayaç kefaret için değil, kaza içindir.",
+                    ).forEach { (t, b) ->
+                        Text(t, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(b, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text("Kaynak: Diyanet İşleri Başkanlığı İlmihali.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

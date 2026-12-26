@@ -23,6 +23,12 @@ object AlarmScheduler {
     const val TYPE_SILENT_ON = "silent_on"
     const val TYPE_SILENT_OFF = "silent_off"
     const val TYPE_KERAHAT = "kerahat"
+    const val TYPE_CUMA = "cuma"
+
+    /** Cuma hatırlatması açık mı (varsayılan açık). */
+    fun cumaEnabled(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("cuma_notif", true)
+    fun setCumaEnabled(c: Context, on: Boolean) =
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("cuma_notif", on).apply()
 
     /** Kerahat bildirimi açık mı (varsayılan açık). */
     fun kerahatEnabled(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("kerahat_notif", true)
@@ -50,6 +56,21 @@ object AlarmScheduler {
         val now = ZonedDateTime.now()
 
         schedulePinSwitch(context, days, settings.pinned)
+
+        // Cuma hatırlatması: cuma günü öğleden 2 saat önce (en erken 08:30)
+        for (dayIdx in 0 until DAYS) {
+            val day = days.getOrNull(dayIdx)
+            val code = 2100 + dayIdx
+            val date = day?.let { java.time.LocalDate.parse(it.date) }
+            if (cumaEnabled(context) && day != null && date?.dayOfWeek == java.time.DayOfWeek.FRIDAY) {
+                val ogle = day.at(Vakit.OGLE)
+                var t = ogle.minusHours(2)
+                val early = ogle.withHour(8).withMinute(30)
+                if (t.isBefore(early)) t = early
+                if (t.isAfter(now)) set(context, code, t.toInstant().toEpochMilli(), Vakit.OGLE, TYPE_CUMA, day.date, day.timeText(Vakit.OGLE), 0)
+                else cancel(context, code)
+            } else cancel(context, code)
+        }
 
         // Kerahat vakitleri: başlangıçta uyarı
         val kerahatOn = kerahatEnabled(context)
