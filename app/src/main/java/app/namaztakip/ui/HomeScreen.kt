@@ -184,6 +184,8 @@ fun HomeScreen(
                 }
 
                 QiblaAndDayRow(onQibla = { onNavigate(Tab.QIBLA, null) }, onDays = { onNavigate(Tab.GUNLER, null) })
+                SectionHeader("Günün ayeti, hadisi ve duası", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.DAILY) })
+                DailyCard()
                 WeekCard(history, streak) { onNavigate(Tab.TRACK, null) }
                 SureOfDayCard { onNavigate(Tab.QURAN, null) }
                 TesbihatCard { onNavigate(Tab.EXPLORE, ExploreSection.ZIKIR) }
@@ -192,8 +194,6 @@ fun HomeScreen(
                 DailyQuestionCard { onNavigate(Tab.EXPLORE, ExploreSection.QUIZ) }
                 SectionHeader("Günün ismi", trailing = "99 isim ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) })
                 EsmaHero(EsmaulHusna.forDate(), Modifier.clickable { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) })
-                SectionHeader("Günün metni")
-                DailyCard()
             }
         }
     }

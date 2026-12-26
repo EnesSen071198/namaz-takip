@@ -78,6 +78,10 @@ object Wallpapers {
         intArrayOf(0xFF052A33.toInt(), 0xFF0E6E78.toInt(), 0xFF4DB3B8.toInt()),
         intArrayOf(0xFF1A0B12.toInt(), 0xFF4A1A2C.toInt(), 0xFF8E3E5C.toInt()),
         intArrayOf(0xFF0B0B0F.toInt(), 0xFF1D1D26.toInt(), 0xFF3A3A4A.toInt()),
+        intArrayOf(0xFF0B2559.toInt(), 0xFF1D4F9C.toInt(), 0xFF31A9B8.toInt()),
+        intArrayOf(0xFF3D0A14.toInt(), 0xFF8A2A3A.toInt(), 0xFFE0A070.toInt()),
+        intArrayOf(0xFF0C3A1E.toInt(), 0xFF1F7A3E.toInt(), 0xFF8FC98A.toInt()),
+        intArrayOf(0xFF1A2550.toInt(), 0xFF6A6FB0.toInt(), 0xFFF0A9A0.toInt()),
     )
 
     val verses = listOf(
@@ -95,6 +99,20 @@ object Wallpapers {
         Triple("رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "Rabbimiz! Bize dünyada da iyilik ver, ahirette de iyilik ver ve bizi ateş azabından koru.", "Bakara 201"),
         Triple("لَا إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَسُولُ اللّٰهِ", "Allah'tan başka ilah yoktur. Muhammed Allah'ın elçisidir.", "Kelime-i Tevhid"),
         Triple("سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ سُبْحَانَ اللّٰهِ الْعَظِيمِ", "Allah'ı hamd ile tesbih ederim. Yüce Allah'ı tesbih ederim.", "Buhârî, Deavât 65"),
+        Triple("قُلْ هُوَ اللّٰهُ أَحَدٌ", "De ki: O Allah birdir.", "İhlâs 1"),
+        Triple("وَقُلْ رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا", "De ki: Rabbim! Onlar beni küçükken nasıl yetiştirdilerse sen de onlara öyle merhamet et.", "İsrâ 24"),
+        Triple("إِنَّ اللّٰهَ مَعَ الصَّابِرِينَ", "Şüphesiz Allah sabredenlerle beraberdir.", "Bakara 153"),
+        Triple("وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضٰى", "Rabbin sana verecek, sen de razı olacaksın.", "Duhâ 5"),
+        Triple("فَإِنِّي قَرِيبٌ", "Şüphesiz ben çok yakınım.", "Bakara 186"),
+        Triple("وَمَا تَوْفِيقِي إِلَّا بِاللّٰهِ", "Başarım ancak Allah'ın yardımıyladır.", "Hûd 88"),
+        Triple("الْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِينَ", "Hamd, âlemlerin Rabbi Allah'a mahsustur.", "Fâtiha 2"),
+        Triple("وَرَحْمَتِي وَسِعَتْ كُلَّ شَيْءٍ", "Rahmetim her şeyi kuşatmıştır.", "A'râf 156"),
+        Triple("لَا يُكَلِّفُ اللّٰهُ نَفْسًا إِلَّا وُسْعَهَا", "Allah hiç kimseye gücünün yeteceğinden fazlasını yüklemez.", "Bakara 286"),
+        Triple("وَإِنَّكَ لَعَلٰى خُلُقٍ عَظِيمٍ", "Şüphesiz sen yüce bir ahlâk üzeresin.", "Kalem 4"),
+        Triple("رَبِّ اشْرَحْ لِي صَدْرِي", "Rabbim! Göğsümü genişlet.", "Tâhâ 25"),
+        Triple("اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ", "Allah'ım! Muhammed'e salât eyle.", "Salavat"),
+        Triple("أَسْتَغْفِرُ اللّٰهَ", "Allah'tan bağışlanma dilerim.", "İstiğfar"),
+        Triple("مَا شَاءَ اللّٰهُ لَا قُوَّةَ إِلَّا بِاللّٰهِ", "Allah'ın dilediği olur. Güç ancak Allah'ındır.", "Kehf 39"),
     )
 
     fun all(context: Context): List<Wallpaper> {
@@ -109,7 +127,12 @@ object Wallpapers {
                 Wallpaper.Photo("wallpapers/$file", title, "Wikimedia Commons · $credit")
             }
         }.getOrDefault(emptyList())
-        val art = listOf(Wallpaper.Art(0, 1), Wallpaper.Art(0, 3), Wallpaper.Art(1, 0), Wallpaper.Art(1, 2))
+        val art = listOf(
+            Wallpaper.Art(0, 1), Wallpaper.Art(0, 3), Wallpaper.Art(0, 6), Wallpaper.Art(0, 2),
+            Wallpaper.Art(1, 0), Wallpaper.Art(1, 2), Wallpaper.Art(1, 7), Wallpaper.Art(1, 8),
+            Wallpaper.Art(2, 9), Wallpaper.Art(2, 1), Wallpaper.Art(2, 10),
+            Wallpaper.Art(3, 2), Wallpaper.Art(3, 5), Wallpaper.Art(3, 1),
+        )
         val verses = verses.mapIndexed { i, (a, m, s) -> Wallpaper.Verse(a, m, s, i % palettes.size) }
         return art + verses + photos
     }
@@ -225,6 +248,49 @@ object Wallpapers {
             // Kapı
             p.color = 0xFFC9A24A.toInt()
             c.drawRect(cx - s * 0.12f, ground - s * 0.42f, cx + s * 0.04f, ground - s * 0.06f, p)
+        } else if (a.kind == 2) {
+            // Medine: yeşil kubbe ve tek minare
+            val cx = w / 2f; val r = w * 0.16f
+            p.color = 0xE6000000.toInt()
+            c.drawRect(cx - r * 2.2f, ground - r * 0.8f, cx + r * 2.2f, ground, p)
+            p.color = 0xFF2E8B57.toInt()
+            c.drawCircle(cx, ground - r * 0.8f, r, p)
+            c.drawRect(cx - r, ground - r * 0.8f, cx + r, ground - r * 0.5f, p)
+            p.color = gold
+            c.drawRect(cx - r * 0.05f, ground - r * 2.2f, cx + r * 0.05f, ground - r * 1.75f, p)
+            c.drawCircle(cx, ground - r * 2.25f, r * 0.08f, p)
+            p.color = 0xE6000000.toInt()
+            val mx = cx + r * 2.6f
+            c.drawRect(mx - r * 0.13f, ground - r * 4.2f, mx + r * 0.13f, ground, p)
+            val cone = Path().apply { moveTo(mx - r * 0.17f, ground - r * 4.2f); lineTo(mx, ground - r * 4.8f); lineTo(mx + r * 0.17f, ground - r * 4.2f); close() }
+            c.drawPath(cone, p)
+            c.drawRect(mx - r * 0.22f, ground - r * 3.0f, mx + r * 0.22f, ground - r * 2.9f, p)
+            c.drawRect(mx - r * 0.22f, ground - r * 1.9f, mx + r * 0.22f, ground - r * 1.8f, p)
+        } else if (a.kind == 3) {
+            // Ramazan feneri
+            val cx = w / 2f; val top = h * 0.3f; val fw = w * 0.26f; val fh = h * 0.3f
+            p.color = gold; p.style = Paint.Style.STROKE; p.strokeWidth = w * 0.006f
+            c.drawLine(cx, 0f, cx, top - fh * 0.12f, p)
+            c.drawCircle(cx, top - fh * 0.08f, fw * 0.08f, p)
+            p.style = Paint.Style.FILL
+            val glow = android.graphics.RadialGradient(cx, top + fh * 0.5f, fw * 1.4f, 0x88FFD27A.toInt(), 0x00FFD27A, android.graphics.Shader.TileMode.CLAMP)
+            val gp = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = glow }
+            c.drawCircle(cx, top + fh * 0.5f, fw * 1.4f, gp)
+            val cap = Path().apply { moveTo(cx - fw * 0.35f, top + fh * 0.1f); lineTo(cx, top - fh * 0.05f); lineTo(cx + fw * 0.35f, top + fh * 0.1f); close() }
+            p.color = gold; c.drawPath(cap, p)
+            val body = Path().apply {
+                moveTo(cx - fw * 0.3f, top + fh * 0.1f); lineTo(cx + fw * 0.3f, top + fh * 0.1f)
+                lineTo(cx + fw * 0.5f, top + fh * 0.5f); lineTo(cx + fw * 0.3f, top + fh * 0.9f)
+                lineTo(cx - fw * 0.3f, top + fh * 0.9f); lineTo(cx - fw * 0.5f, top + fh * 0.5f); close()
+            }
+            p.color = 0xFFFFD98A.toInt(); c.drawPath(body, p)
+            p.color = gold; p.style = Paint.Style.STROKE; p.strokeWidth = w * 0.008f
+            c.drawPath(body, p)
+            c.drawLine(cx, top + fh * 0.1f, cx, top + fh * 0.9f, p)
+            c.drawLine(cx - fw * 0.5f, top + fh * 0.5f, cx + fw * 0.5f, top + fh * 0.5f, p)
+            p.style = Paint.Style.FILL
+            val base = Path().apply { moveTo(cx - fw * 0.3f, top + fh * 0.9f); lineTo(cx + fw * 0.3f, top + fh * 0.9f); lineTo(cx + fw * 0.18f, top + fh); lineTo(cx - fw * 0.18f, top + fh); close() }
+            c.drawPath(base, p)
         } else {
             // Cami silueti: kubbe ve iki minare
             p.color = 0xE6000000.toInt()
@@ -245,7 +311,8 @@ object Wallpapers {
         p.color = 0xE6000000.toInt(); p.style = Paint.Style.FILL
         c.drawRect(0f, ground, w.toFloat(), h.toFloat(), p)
         val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = gold; textSize = w * 0.075f; textAlign = Paint.Align.CENTER; typeface = Typeface.SERIF }
-        c.drawText(if (a.kind == 0) "لَبَّيْكَ اللّٰهُمَّ لَبَّيْكَ" else "اللّٰهُ أَكْبَرُ", w / 2f, ground + (h - ground) * 0.45f, t)
+        c.drawText(when (a.kind) { 0 -> "لَبَّيْكَ اللّٰهُمَّ لَبَّيْكَ"; 2 -> "اَلصَّلَاةُ وَالسَّلَامُ عَلَيْكَ يَا رَسُولَ اللّٰهِ"; 3 -> "رَمَضَانُ كَرِيمٌ"; else -> "اللّٰهُ أَكْبَرُ" },
+            w / 2f, ground + (h - ground) * 0.45f, t.apply { if (a.kind == 2) textSize = w * 0.05f })
         return bmp
     }
 
@@ -286,7 +353,7 @@ fun WallpaperScreen() {
     ) {
         item(span = { GridItemSpan(3) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Tümü", "Dua ve ayet", "Kâbe ve Mekke").forEachIndexed { i, l ->
+                listOf("Tümü", "Dua ve ayet", "Kâbe ve camiler").forEachIndexed { i, l ->
                     FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) })
                 }
             }
