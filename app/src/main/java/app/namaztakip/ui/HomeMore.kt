@@ -119,7 +119,7 @@ private fun RamazanCountdownCard(onClick: () -> Unit) {
 private fun DailyFikihCard(list: List<app.namaztakip.content.FikihSection>, colors: List<Color>, onClick: () -> Unit) {
     if (list.isEmpty()) return
     val s = remember(list) { list[Math.floorMod(LocalDate.now().toEpochDay(), list.size.toLong()).toInt()] }
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.clickable(onClick = onClick)) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.clickable { PendingOpen.title = s.title; onClick() }) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.Top) {
             Box(
                 Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(colors)),

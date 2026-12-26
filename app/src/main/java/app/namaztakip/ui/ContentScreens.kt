@@ -171,7 +171,7 @@ fun DailyScreen() {
 
 @Composable
 fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sections, note: String = "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.", tileSub: (app.namaztakip.content.FikihSection) -> String = { "${it.items.size} başlık" }) {
-    var open by rememberSaveable { mutableIntStateOf(-1) }
+    var open by rememberSaveable { mutableIntStateOf(PendingOpen.take(sections)) }
     Grid2 {
         items(sections.size) { i ->
             val s = sections[i]
@@ -204,3 +204,14 @@ fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sect
 
 @Suppress("unused")
 private fun ZonedDateTime.hm() = format(hm)
+
+
+/** Ana sayfadan bir başlığa dokununca, bölüm açılır açılmaz o başlığın ayrıntısı gösterilir. */
+object PendingOpen {
+    var title: String? = null
+    fun take(sections: List<app.namaztakip.content.FikihSection>): Int {
+        val t = title ?: return -1
+        title = null
+        return sections.indexOfFirst { it.title == t }
+    }
+}

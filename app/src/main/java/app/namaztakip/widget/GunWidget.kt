@@ -24,7 +24,10 @@ object WidgetPin {
         val manager = AppWidgetManager.getInstance(context)
         val ok = Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported &&
             runCatching { manager.requestPinAppWidget(ComponentName(context, cls), null, null) }.getOrDefault(false)
-        if (!ok) {
+        android.util.Log.i("Salahly", "pin widget ${cls.simpleName}: supported=${Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported} ok=$ok")
+        if (ok) {
+            Toast.makeText(context, "Açılan pencerede \"Ekle\"ye dokun", Toast.LENGTH_SHORT).show()
+        } else {
             Toast.makeText(
                 context,
                 "Ana ekranda boş bir yere basılı tutun → Widget'lar → Salahly",
