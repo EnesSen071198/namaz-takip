@@ -3,6 +3,7 @@ package app.namaztakip.ui
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -168,7 +169,7 @@ fun RamazanScreen(vm: MainViewModel, onNavigate: (Tab, ExploreSection?) -> Unit)
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("⏰ Sahur alarmı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text("İmsaktan ne kadar önce uyanmak istersin? Alarm kapatana kadar çalar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(-1, 30, 45, 60, 90).forEach { m ->
                             FilterChip(selected = imsakAlarm == m, onClick = { vm.setAlarmMinutes(Vakit.IMSAK, m) }, label = { Text(if (m < 0) "Kapalı" else "$m dk") })
                         }
