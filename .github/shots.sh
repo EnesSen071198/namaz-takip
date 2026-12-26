@@ -9,6 +9,27 @@ adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow
 adb shell settings put system time_12_24 24
 shot() { sleep "${2:-4}"; adb exec-out screencap -p > "shots/$1.png"; }
+# Ekrandaki bir yazıyı bulup ortasına dokun (uiautomator dökümünden).
+tap_text() {
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+  adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+  c=$(python3 - "$1" <<'PY'
+import re, sys
+t = sys.argv[1]
+x = open('/tmp/u.xml', encoding='utf-8').read()
+for m in re.finditer(r'<node [^>]*>', x):
+    n = m.group(0)
+    if ('text="%s"' % t) in n or ('content-desc="%s"' % t) in n:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b:
+            a = list(map(int, b.groups()))
+            print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2)
+            break
+PY
+)
+  echo "tap_text $1 -> $c"
+  [ -n "$c" ] && adb shell input tap $c
+}
 # İlk açılış: konum ekranı
 adb shell am start -W -n $A
 shot 0-location 5
@@ -35,6 +56,18 @@ adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled5 2
 adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled6 2
+for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; sleep 1; done
+shot 2-home-bottom 2
+adb logcat -c
+tap_text "Devamını oku ›"
+shot 2-home-tap-sahabe 3
+adb shell am force-stop $P
+adb shell am start -W -n $A
+sleep 5
+for i in 1 2 3 4 5 6 7 8 9 10 11; do adb shell input swipe 540 1800 540 400 300; sleep 1; done
+tap_text "Sıradaki vakit"
+shot 2-home-tap-widget 3
+adb logcat -d -t 300 > shots/tap-log.txt
 for t in TRACK QURAN RAMAZAN GUNLER EXPLORE SETTINGS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab $t
