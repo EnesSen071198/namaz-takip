@@ -28,15 +28,83 @@
         android:theme="@style/AppTheme">
 
         <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.AppActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Logo seçimi: aynı ekranı açan farklı simgeli girişler. Varsayılan eski adla kalır ki ana ekrandaki simge kaybolmasın. -->
+        <activity-alias
+            android:name=".ui.MainActivity"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LogoZumrut"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_zumrut"
+            android:roundIcon="@mipmap/ic_logo_zumrut"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LogoGece"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_gece"
+            android:roundIcon="@mipmap/ic_logo_gece"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LogoAltin"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_altin"
+            android:roundIcon="@mipmap/ic_logo_altin"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LogoKabe"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_kabe"
+            android:roundIcon="@mipmap/ic_logo_kabe"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LogoTurkuaz"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_turkuaz"
+            android:roundIcon="@mipmap/ic_logo_turkuaz"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".ui.AlarmActivity"

@@ -66,6 +66,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
         }
         item { GroupHeader("🎨", "Görünüm", androidx.compose.ui.graphics.Color(0xFF7B5CC4)) }
         item { AppearanceCard() }
+        item { LogoCard() }
         item { GroupHeader("🔔", "Ses ve bildirim", androidx.compose.ui.graphics.Color(0xFFD9573B)) }
         item { SoundCard() }
         item { PinnedCard(settings.pinned, vm::setPinned) }
@@ -130,7 +131,7 @@ private fun VakitSettingCard(
                     contentAlignment = Alignment.Center,
                 ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(vakit.icon()), null, tint = vakit.tint(), modifier = Modifier.size(22.dp)) }
                 androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { expanded = !expanded }) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { expanded = !expanded }.padding(horizontal = 6.dp, vertical = 2.dp)) {
                     Text(vakit.label + if (expanded) "  ▴" else "  ▾", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

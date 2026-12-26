@@ -77,7 +77,7 @@ private val exploreGroups = listOf(
 )
 
 @Composable
-fun ExploreScreen(vm: MainViewModel) {
+fun ExploreScreen(vm: MainViewModel, onQibla: () -> Unit = {}) {
     val current by vm.exploreSection.collectAsState()
     fun close() { vm.exploreSection.value = null }
     if (current != null) {
@@ -124,6 +124,7 @@ fun ExploreScreen(vm: MainViewModel) {
         modifier = Modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(2) }) { ScreenTitle("Keşfet", subtitle = "Bilgi, dua ve ilham", emoji = "✨") }
+        item(span = { GridItemSpan(2) }) { QiblaBanner(onQibla) }
         item(span = { GridItemSpan(2) }) { ExploreHero { vm.exploreSection.value = it } }
         exploreGroups.forEach { (gEmoji, gTitle, secs) ->
         item(span = { GridItemSpan(2) }) { GroupHeader(gEmoji, gTitle, MaterialTheme.colorScheme.primary) }
@@ -207,5 +208,22 @@ private fun HeroCard(label: String, title: String, sub: String, colors: List<Lon
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Text(sub, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun QiblaBanner(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF2E7FA8), Color(0xFF123F5C)))).clickable(onClick = onClick).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("🧭", fontSize = 34.sp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Kıble pusulası", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Kâbe yönünü bul", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+        }
+        Text("Aç ›", color = Color(0xFFF2C45A), fontWeight = FontWeight.Bold)
     }
 }

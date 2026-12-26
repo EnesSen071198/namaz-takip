@@ -29,7 +29,7 @@ adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled2 2
 adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled3 2
-for t in TRACK QURAN QIBLA GUNLER EXPLORE SETTINGS; do
+for t in TRACK QURAN RAMAZAN GUNLER EXPLORE SETTINGS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab $t
   shot "3-$t" 4
@@ -47,6 +47,20 @@ adb shell input swipe 540 900 540 1700 400
 adb shell input swipe 540 900 540 1700 400
 adb shell input tap 540 1300
 shot 3-TRACK-day 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab RAMAZAN
+sleep 4
+adb shell input swipe 540 1700 540 600 400
+shot 3-RAMAZAN-2 2
+adb shell input swipe 540 1700 540 600 400
+shot 3-RAMAZAN-3 2
+adb shell input swipe 540 1700 540 600 400
+shot 3-RAMAZAN-4 2
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab SETTINGS
+sleep 4
+for k in 1 2 3 4 5; do adb shell input swipe 540 1700 540 700 300; done
+shot 3-SETTINGS-vakit 2
 adb shell am force-stop $P
 adb shell am start -W -n $A --es tab GUNLER
 sleep 4

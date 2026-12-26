@@ -19,7 +19,7 @@ import app.namaztakip.data.PrayerDay
 import app.namaztakip.data.Repository
 import app.namaztakip.data.Vakit
 import app.namaztakip.repo
-import app.namaztakip.ui.MainActivity
+import app.namaztakip.ui.AppActivity
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -80,7 +80,7 @@ object WidgetUpdater {
     }
 
     private fun openApp(context: Context) = PendingIntent.getActivity(
-        context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        context, 1, Intent(context, AppActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
     )
 
     private fun RemoteViews.setCountdown(next: NextEvent) {

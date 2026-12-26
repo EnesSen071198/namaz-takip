@@ -15,7 +15,7 @@ import app.namaztakip.data.PrayerDay
 import app.namaztakip.data.Repository
 import app.namaztakip.data.Vakit
 import app.namaztakip.repo
-import app.namaztakip.ui.MainActivity
+import app.namaztakip.ui.AppActivity
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
@@ -94,7 +94,7 @@ object PinnedNotification {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(ContextCompat.getColor(context, R.color.notif_accent))
             .setContentIntent(
-                PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                PendingIntent.getActivity(context, 2, Intent(context, AppActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             )
 
         // İçinde bulunulan vakit henüz işaretlenmediyse "Kıldım" butonu

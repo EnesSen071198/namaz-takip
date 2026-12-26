@@ -9,7 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 import app.namaztakip.NamazApp
 import app.namaztakip.R
 import app.namaztakip.data.Vakit
-import app.namaztakip.ui.MainActivity
+import app.namaztakip.ui.AppActivity
 
 object Notifications {
     fun idAt(v: Vakit) = 10 + v.ordinal
@@ -128,7 +128,7 @@ object Notifications {
             .setContentIntent(
                 PendingIntent.getActivity(
                     context, 0,
-                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    Intent(context, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_IMMUTABLE,
                 )
             )

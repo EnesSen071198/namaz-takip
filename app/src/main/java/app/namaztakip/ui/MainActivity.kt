@@ -58,14 +58,15 @@ import androidx.compose.foundation.layout.size
 enum class Tab(val label: String, val icon: ImageVector, val color: Long, val inBar: Boolean = true) {
     TRACK("Takip", Icons.Default.DateRange, 0xFF2E9E6E),
     QURAN("Kur'an", QuranIcon, 0xFFC08A1E),
-    QIBLA("Kıble", Icons.Default.Place, 0xFF2E7FA8),
+    RAMAZAN("Ramazan", CrescentIcon, 0xFF5B4BA8),
     TIMES("Vakitler", Icons.Default.Home, 0),
     GUNLER("Günler", Icons.Default.Favorite, 0xFFB0487A),
     EXPLORE("Keşfet", Icons.Default.Star, 0xFF7B5CC4),
     SETTINGS("Ayarlar", Icons.Default.Settings, 0xFF3F7CC2),
+    QIBLA("Kıble", Icons.Default.Place, 0xFF2E7FA8, inBar = false),
 }
 
-class MainActivity : ComponentActivity() {
+class AppActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
 
     // Zorunlu güncelleme: Play'de yeni sürüm varsa tam ekran güncelleme açılır; vazgeçilirse yeniden sorulur.
@@ -162,7 +163,7 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
     }
 
     Scaffold(
-        bottomBar = { BottomBar(tab) { tab = it } },
+        bottomBar = { BottomBar(if (tab == Tab.QIBLA) Tab.EXPLORE else tab) { tab = it } },
     ) { padding ->
         Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
             when (tab) {
@@ -174,8 +175,9 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
                 )
                 Tab.TRACK -> TrackingScreen(vm)
                 Tab.QURAN -> QuranScreen()
-                Tab.EXPLORE -> ExploreScreen(vm)
-                Tab.QIBLA -> QiblaScreen()
+                Tab.EXPLORE -> ExploreScreen(vm, onQibla = { tab = Tab.QIBLA })
+                Tab.QIBLA -> QiblaScreen(onBack = { tab = Tab.EXPLORE })
+                Tab.RAMAZAN -> RamazanScreen(vm) { t, section -> vm.exploreSection.value = section; tab = t }
                 Tab.GUNLER -> GunlerScreen(asTab = true)
                 Tab.SETTINGS -> SettingsScreen(vm, s, onLocation = { choosingLocation = true })
             }

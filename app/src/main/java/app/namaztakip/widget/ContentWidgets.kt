@@ -17,7 +17,7 @@ import app.namaztakip.data.DailyContent
 import app.namaztakip.data.DailyKind
 import app.namaztakip.data.Vakit
 import app.namaztakip.repo
-import app.namaztakip.ui.MainActivity
+import app.namaztakip.ui.AppActivity
 import app.namaztakip.ui.computeStats
 import java.time.LocalDate
 
@@ -61,7 +61,7 @@ object ContentWidgets {
 
     private fun open(context: Context, code: Int, tab: String, section: String? = null) = PendingIntent.getActivity(
         context, code,
-        Intent(context, MainActivity::class.java)
+        Intent(context, AppActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             .putExtra("tab", tab)
             .apply { section?.let { putExtra("section", it) } },

@@ -170,7 +170,7 @@ object AlarmScheduler {
             if (type == TYPE_ALARM && canScheduleExact(context)) {
                 // Çalar saat: sistem durum çubuğunda alarm simgesi gösterir, Doze'da bile tam vaktinde çalar.
                 val show = PendingIntent.getActivity(
-                    context, 0, Intent(context, app.namaztakip.ui.MainActivity::class.java),
+                    context, 0, Intent(context, app.namaztakip.ui.AppActivity::class.java),
                     PendingIntent.FLAG_IMMUTABLE,
                 )
                 am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, show), pi)
