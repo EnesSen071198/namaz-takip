@@ -163,7 +163,13 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
     }
 
     Scaffold(
-        bottomBar = { BottomBar(if (tab == Tab.QIBLA) Tab.EXPLORE else tab) { tab = it } },
+        bottomBar = {
+            BottomBar(if (tab == Tab.QIBLA) Tab.EXPLORE else tab) {
+                // Keşfet'e basınca her zaman ana listeye dön (açık bölüm kapanır).
+                if (it == Tab.EXPLORE) vm.exploreSection.value = null
+                tab = it
+            }
+        },
     ) { padding ->
         Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
             when (tab) {

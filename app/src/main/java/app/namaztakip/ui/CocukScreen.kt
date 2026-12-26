@@ -49,7 +49,9 @@ import kotlinx.coroutines.delay
 
 private enum class Kids(val title: String, val emoji: String, val sub: String, val colors: List<Long>) {
     ELIFBA("Elif-Bâ", "🔤", "Arap harflerini tanı", listOf(0xFF2E9E6E, 0xFF145C3E)),
-    HAFIZA("Hafıza Oyunu", "🧩", "Eşleri bul", listOf(0xFF3F7CC2, 0xFF1C3F6E)),
+    ELIFCUZ("Elif Cüzü", "📘", "Harekeler ve ilk okuma", listOf(0xFF3F7CC2, 0xFF1C3F6E)),
+    KISSA("Peygamber Kıssaları", "📜", "Kısa ve güzel hikâyeler", listOf(0xFF8A5A2B, 0xFF4A2E14)),
+    HAFIZA("Hafıza Oyunu", "🧩", "Eşleri bul", listOf(0xFF5B8FD9, 0xFF2D4F8A)),
     YARISMA("Bilgi Yarışması", "⭐", "Kolay sorular, yıldız topla", listOf(0xFFE0A21F, 0xFF8A5A0B)),
     NAMAZ("Namazı Öğreniyorum", "🧎", "Adım adım namaz", listOf(0xFF7B5CC4, 0xFF3E2A72)),
     AHLAK("Güzel Davranışlar", "💚", "Güzel ahlak kartları", listOf(0xFFD9573B, 0xFF7A2A18)),
@@ -63,6 +65,8 @@ fun CocukScreen() {
         BackHandler { open = null }
         when (Kids.valueOf(name)) {
             Kids.ELIFBA -> ElifBa()
+            Kids.ELIFCUZ -> ElifCuzuScreen()
+            Kids.KISSA -> KidsList(kissalar)
             Kids.HAFIZA -> MemoryGame()
             Kids.YARISMA -> KidsQuiz()
             Kids.NAMAZ -> KidsList(namazSteps)
@@ -308,6 +312,18 @@ private val ahlak = listOf(
     KidCard("🐱", "Hayvanları sev", "Hayvanlara iyi davran, susuz kalanlara su ver."),
     KidCard("🧹", "Temiz ol", "Temizlik imanın yarısıdır. Ellerini yıka, odanı topla."),
     KidCard("🌳", "Doğayı koru", "Bir ağaç dikmek bile sadakadır. Çöpünü yere atma."),
+)
+
+private val kissalar = listOf(
+    KidCard("🚢", "Hz. Nûh ve büyük gemi", "Hz. Nûh, insanları yıllarca Allah'a inanmaya çağırdı. Çoğu dinlemedi. Allah'ın emriyle büyük bir gemi yaptı. Tufan geldiğinde inananlar ve hayvanlar gemiye bindi ve kurtuldu. Ders: Sabırla doğruyu anlatmaya devam etmek."),
+    KidCard("🌹", "Hz. İbrâhim ve serinleyen ateş", "Hz. İbrâhim putlara değil, yalnız Allah'a ibadet edilmesi gerektiğini anlattı. Onu ateşe attılar ama Allah ateşe \"serin ve selamet ol\" dedi, ona hiçbir şey olmadı. Ders: Allah'a güvenen yalnız kalmaz."),
+    KidCard("🐋", "Hz. Yûnus ve balık", "Hz. Yûnus kavminden ayrılıp bir gemiye bindi. Denize düştü ve büyük bir balık onu yuttu. Balığın karnında \"Lâ ilâhe illâ ente sübhâneke innî küntü minez-zâlimîn\" diye dua etti. Allah onu kurtardı. Ders: Zor anda dua etmek."),
+    KidCard("🌊", "Hz. Mûsâ ve yarılan deniz", "Firavun, İsrâiloğulları'na zulmediyordu. Hz. Mûsâ onları alıp yola çıktı. Önlerine deniz çıktı, arkalarından Firavun'un askerleri geliyordu. Allah'ın emriyle Hz. Mûsâ asâsını denize vurdu, deniz yarıldı ve kurtuldular. Ders: Umut hiç kesilmez."),
+    KidCard("🌙", "Hz. Yûsuf ve kardeşleri", "Hz. Yûsuf'u kıskanan kardeşleri onu bir kuyuya attılar. Yıllar sonra Yûsuf Mısır'da büyük bir yönetici oldu. Kardeşleri yardım istemeye geldiğinde onları affetti. Ders: Affetmek büyüklüktür."),
+    KidCard("🐜", "Hz. Süleymân ve karınca", "Hz. Süleymân ordusuyla geçerken bir karınca arkadaşlarına \"Yuvalarınıza girin, sizi fark etmeden ezmesinler\" dedi. Hz. Süleymân bunu duyunca gülümsedi ve Allah'a şükretti. Ders: En küçük canlıya bile dikkat etmek."),
+    KidCard("🐪", "Peygamberimiz ve ağlayan deve", "Peygamberimiz bir bahçeye girdiğinde bir devenin ağladığını gördü. Yanına gidip başını okşadı. Sahibine, deveyi aç bırakıp çok yorduğunu söyledi ve ona iyi bakmasını istedi. Ders: Hayvanlara merhamet etmek."),
+    KidCard("🕸️", "Sevr mağarası ve örümcek", "Hicret yolculuğunda Peygamberimiz ve Hz. Ebû Bekir bir mağaraya saklandı. Mağaranın girişine bir örümcek ağ ördü, bir güvercin yuva yaptı. Arayanlar \"Burada kimse yok\" deyip gitti. Ders: Allah, kendisine güvenenleri korur."),
+    KidCard("🍞", "Peygamberimiz ve komşu", "Peygamberimiz \"Komşusu açken tok yatan bizden değildir\" buyurdu. Evde yemek pişince komşuya da bir tabak göndermeyi tavsiye etti. Ders: Paylaşmak ve komşuyu gözetmek."),
 )
 
 private val ilkDualar = listOf(

@@ -63,6 +63,7 @@ object WidgetUpdater {
     suspend fun updateAll(context: Context) {
         app.namaztakip.alarm.PinnedNotification.update(context)
         runCatching { ContentWidgets.updateAll(context) }
+        runCatching { GunWidget.updateAll(context) }
         val manager = AppWidgetManager.getInstance(context)
         val nextIds = manager.getAppWidgetIds(ComponentName(context, NextPrayerWidget::class.java))
         val timesIds = manager.getAppWidgetIds(ComponentName(context, TimesWidget::class.java))

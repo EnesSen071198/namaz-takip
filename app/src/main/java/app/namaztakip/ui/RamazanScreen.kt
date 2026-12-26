@@ -159,6 +159,15 @@ fun RamazanScreen(vm: MainViewModel, onNavigate: (Tab, ExploreSection?) -> Unit)
                         TimePill("İftar (akşam)", d.aksam, Modifier.weight(1f))
                     }
                 }
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Text(
+                    "➕ Ana ekrana widget ekle",
+                    color = Color.White, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable { app.namaztakip.widget.WidgetPin.request(ctx, app.namaztakip.widget.RamazanWidget::class.java) }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                )
             }
         }
 

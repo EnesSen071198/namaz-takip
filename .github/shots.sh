@@ -29,6 +29,12 @@ adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled2 2
 adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled3 2
+adb shell input swipe 540 1800 540 600 400
+shot 2-home-scrolled4 2
+adb shell input swipe 540 1800 540 600 400
+shot 2-home-scrolled5 2
+adb shell input swipe 540 1800 540 600 400
+shot 2-home-scrolled6 2
 for t in TRACK QURAN RAMAZAN GUNLER EXPLORE SETTINGS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab $t
@@ -87,7 +93,9 @@ adb shell am force-stop $P
 adb shell am start -W -n $A --es tab EXPLORE --es section COCUK
 sleep 4
 adb shell input tap 800 900
-shot 8-COCUK-hafiza 3
+shot 8-COCUK-elifcuzu 3
+adb shell input tap 540 1000
+shot 8-COCUK-ders 3
 adb shell am force-stop $P
 adb shell am start -W -n $A --es tab QURAN
 sleep 4

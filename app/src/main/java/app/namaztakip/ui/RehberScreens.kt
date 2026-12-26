@@ -175,7 +175,7 @@ fun GunlerScreen(asTab: Boolean = false) {
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                         androidx.compose.material3.FilledTonalButton(onClick = { addToCalendar(g) }) { Text("📅 Takvime ekle") }
-                        androidx.compose.material3.TextButton(onClick = { open = DiniGunler.list.indexOf(g) }) { Text("Ayrıntı", color = Color.White) }
+                        androidx.compose.material3.FilledTonalButton(onClick = { app.namaztakip.widget.WidgetPin.requestGun(context, DiniGunler.list.indexOf(g)) }) { Text("➕ Widget") }
                     }
                 }
             }
@@ -207,7 +207,10 @@ fun GunlerScreen(asTab: Boolean = false) {
             Text(g.date.format(fmt) + if (g.days > 1) " · ${g.days} gün" else "", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Text(when { left > 0 -> "$left gün kaldı"; left == 0L -> "Bugün"; else -> "Geçti" }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(g.info, style = MaterialTheme.typography.bodyLarge)
-            if (left >= 0) androidx.compose.material3.Button(onClick = { addToCalendar(g) }, modifier = Modifier.fillMaxWidth()) { Text("📅 Takvime ekle") }
+            if (left >= 0) {
+                androidx.compose.material3.Button(onClick = { addToCalendar(g) }, modifier = Modifier.fillMaxWidth()) { Text("📅 Takvime ekle") }
+                androidx.compose.material3.OutlinedButton(onClick = { app.namaztakip.widget.WidgetPin.requestGun(context, open) }, modifier = Modifier.fillMaxWidth()) { Text("➕ Ana ekrana geri sayım widget'ı ekle") }
+            }
             ShareButton("${g.emoji} ${g.name}\n${g.date.format(fmt)}\n\n${g.info}")
         }
     }

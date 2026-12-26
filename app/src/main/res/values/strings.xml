@@ -14,4 +14,6 @@
     <string name="widget_times_desc">5 vakit ve geri sayım</string>
     <string name="widget_ramazan">Ramazan: iftar ve sahur</string>
     <string name="widget_ramazan_desc">İftara ve sahura kalan süre</string>
+    <string name="widget_gun">Mübarek gün geri sayımı</string>
+    <string name="widget_gun_desc">Seçtiğiniz kandil ya da bayrama kalan gün</string>
 </resources>

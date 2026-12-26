@@ -194,6 +194,7 @@ fun HomeScreen(
                 DailyQuestionCard { onNavigate(Tab.EXPLORE, ExploreSection.QUIZ) }
                 SectionHeader("Günün ismi", trailing = "99 isim ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) })
                 EsmaHero(EsmaulHusna.forDate(), Modifier.clickable { onNavigate(Tab.EXPLORE, ExploreSection.ESMA) })
+                HomeMoreCards(onNavigate)
             }
         }
     }
