@@ -10,6 +10,8 @@ adb shell appops set $P SCHEDULE_EXACT_ALARM allow
 adb shell settings put system time_12_24 24
 # Emülatördeki "yanıt vermiyor" pencerelerini gizle (ekran görüntülerini kapatıyor).
 adb shell settings put global hide_error_dialogs 1
+adb shell svc power stayon true
+adb shell settings put system screen_off_timeout 1800000
 shot() { sleep "${2:-4}"; adb exec-out screencap -p > "shots/$1.png"; }
 # Ekrandaki bir yazıyı bulup ortasına dokun (uiautomator dökümünden).
 tap_text() {
@@ -72,8 +74,9 @@ tap_text "Wait"
 cp /tmp/u.xml shots/home-bottom-ui.xml
 adb logcat -c
 tap_text "Sıradaki vakit"
-shot 2-home-tap-widget 1
-shot 2-home-tap-widget2 4
+shot 2-home-tap-widget 2
+tap_text "Ana ekrana ekle"
+shot 2-home-tap-widget2 3
 adb logcat -d > shots/tap-log.txt
 for t in TRACK QURAN RAMAZAN GUNLER EXPLORE SETTINGS; do
   adb shell am force-stop $P

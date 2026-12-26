@@ -2,7 +2,6 @@ package app.namaztakip.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -155,32 +153,51 @@ private fun KidsPromoCard(onClick: () -> Unit) {
 @Composable
 private fun WidgetsCard() {
     val context = LocalContext.current
+    data class W(val emoji: String, val label: String, val info: String, val cls: Class<*>)
     val items = listOf(
-        Triple("🕌", "Vakitler", app.namaztakip.widget.TimesWidget::class.java),
-        Triple("⏳", "Sıradaki vakit", app.namaztakip.widget.NextPrayerWidget::class.java),
-        Triple("🌙", "Ramazan", app.namaztakip.widget.RamazanWidget::class.java),
-        Triple("📅", "Mübarek gün", app.namaztakip.widget.GunWidget::class.java),
-        Triple("📖", "Günün ayeti", app.namaztakip.widget.DailyWidget::class.java),
-        Triple("✨", "Günün esması", app.namaztakip.widget.EsmaWidget::class.java),
+        W("🕌", "Vakitler", "Günün 6 vakti, kılınanlar işaretli.", app.namaztakip.widget.TimesWidget::class.java),
+        W("⏳", "Sıradaki vakit", "Sıradaki vakte canlı geri sayım.", app.namaztakip.widget.NextPrayerWidget::class.java),
+        W("🌙", "Ramazan", "Ramazan'a kalan gün; Ramazan'da iftar ve sahur sayacı.", app.namaztakip.widget.RamazanWidget::class.java),
+        W("📅", "Mübarek gün", "Sıradaki kandil ya da bayrama kalan gün.", app.namaztakip.widget.GunWidget::class.java),
+        W("📖", "Günün ayeti", "Her gün yeni bir ayet, hadis ya da dua.", app.namaztakip.widget.DailyWidget::class.java),
+        W("✨", "Günün esması", "Esmâ-ül Hüsnâ'dan günün ismi.", app.namaztakip.widget.EsmaWidget::class.java),
     )
+    var chosen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<W?>(null) }
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "Widget, telefonunun ana ekranına (uygulamaların durduğu ekrana) koyduğun küçük bir kutucuktur. Uygulamayı açmadan vakitleri, Ramazan'a ya da mübarek güne kalan süreyi gösterir. Birine dokun, açılan pencerede \"Ekle\"ye bas.",
+                "Widget, telefonunun ana ekranına (uygulamaların durduğu ekrana) koyduğun küçük bir kutucuktur. Uygulamayı açmadan vakitleri ya da kalan süreyi gösterir. Birini seç.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { (emoji, label, cls) ->
-                    Column(
-                        Modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable { WidgetPin.request(context, cls) }.padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(emoji, fontSize = 24.sp)
-                        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            items.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { w ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .clickable { chosen = w }.padding(vertical = 12.dp, horizontal = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(w.emoji, fontSize = 24.sp)
+                            Text(w.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
         }
+    }
+    chosen?.let { w ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { chosen = null },
+            title = { Text("${w.emoji}  ${w.label} widget'ı") },
+            text = {
+                Text(
+                    w.info + "\n\n\"Ana ekrana ekle\"ye dokun, telefonun soracak: \"Ekle\" de.\n\nPencere çıkmazsa elle ekle: ana ekranda boş bir yere parmağını basılı tut → Widget'lar → Salahly → \"${w.label}\".",
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { WidgetPin.request(context, w.cls); chosen = null }) { Text("Ana ekrana ekle") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { chosen = null }) { Text("Vazgeç") } },
+        )
     }
 }
