@@ -3,6 +3,7 @@ package app.namaztakip.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ fun NotifStyleCard() {
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
     var accent by remember { mutableIntStateOf(NotifStyle.accent(context)) }
+    var bg by remember { mutableIntStateOf(NotifStyle.bg(context)) }
     fun refresh() { tick++; scope.launch(kotlinx.coroutines.Dispatchers.IO) { PinnedNotification.update(context) } }
 
     val options = listOf(
@@ -71,7 +73,8 @@ fun NotifStyleCard() {
 
             // Önizleme
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF2B2F2C)).padding(14.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(NotifStyle.backgrounds[bg].third.map { Color(it) })).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
@@ -102,6 +105,22 @@ fun NotifStyleCard() {
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
             }
 
+            Text("Arka plan", style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NotifStyle.backgrounds.forEachIndexed { i, (label, _, cols) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(width = 56.dp, height = 38.dp).clip(RoundedCornerShape(12.dp))
+                                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(cols.map { Color(it) }))
+                                .then(if (i == bg) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier)
+                                .clickable { bg = i; NotifStyle.setBg(context, i); refresh() },
+                        )
+                        Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+            }
+            Text("\"Sistem\" telefonunun kendi bildirim rengini kullanır. Renkli arka planlarda yazılar beyaz olur.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Vurgu rengi", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NotifStyle.accents.forEachIndexed { i, (_, c) ->

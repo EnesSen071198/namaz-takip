@@ -175,7 +175,7 @@ fun GunlerScreen(asTab: Boolean = false) {
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                         androidx.compose.material3.FilledTonalButton(onClick = { addToCalendar(g) }) { Text("📅 Takvime ekle") }
-                        androidx.compose.material3.FilledTonalButton(onClick = { app.namaztakip.widget.WidgetPin.requestGun(context, DiniGunler.list.indexOf(g)) }) { Text("➕ Widget") }
+                        WidgetPlusButton { app.namaztakip.widget.WidgetPin.requestGun(it, DiniGunler.list.indexOf(g)) }
                     }
                 }
             }

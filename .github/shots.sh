@@ -8,6 +8,8 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow
 adb shell settings put system time_12_24 24
+# Emülatördeki "yanıt vermiyor" pencerelerini gizle (ekran görüntülerini kapatıyor).
+adb shell settings put global hide_error_dialogs 1
 shot() { sleep "${2:-4}"; adb exec-out screencap -p > "shots/$1.png"; }
 # Ekrandaki bir yazıyı bulup ortasına dokun (uiautomator dökümünden).
 tap_text() {
@@ -19,7 +21,7 @@ t = sys.argv[1]
 x = open('/tmp/u.xml', encoding='utf-8').read()
 for m in re.finditer(r'<node [^>]*>', x):
     n = m.group(0)
-    if ('text="%s"' % t) in n or ('content-desc="%s"' % t) in n:
+    if ('text="%s' % t) in n or ('content-desc="%s' % t) in n:
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
         if b:
             a = list(map(int, b.groups()))
@@ -57,14 +59,17 @@ shot 2-home-scrolled5 2
 adb shell input swipe 540 1800 540 600 400
 shot 2-home-scrolled6 2
 for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; sleep 1; done
+tap_text "Wait"
 shot 2-home-bottom 2
 adb logcat -c
-tap_text "Devamını oku ›"
+tap_text "Devamını oku"
 shot 2-home-tap-sahabe 3
 adb shell am force-stop $P
 adb shell am start -W -n $A
 sleep 5
 for i in 1 2 3 4 5 6 7 8 9 10 11; do adb shell input swipe 540 1800 540 400 300; sleep 1; done
+tap_text "Wait"
+cp /tmp/u.xml shots/home-bottom-ui.xml
 tap_text "Sıradaki vakit"
 shot 2-home-tap-widget 3
 adb logcat -d -t 300 > shots/tap-log.txt

@@ -126,6 +126,7 @@ private val harfler = listOf(
 @Composable
 private fun ElifBa() {
     var sel by rememberSaveable { mutableIntStateOf(0) }
+    val speaker = rememberArabicSpeaker()
     val h = harfler[sel]
     LazyVerticalGrid(
         GridCells.Fixed(4), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
@@ -137,13 +138,14 @@ private fun ElifBa() {
                     .background(Brush.linearGradient(listOf(Color(0xFF2E9E6E), Color(0xFF145C3E)))).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(h.ch, color = Color.White, fontSize = 96.sp)
+                Text(h.ch, color = Color.White, fontSize = 96.sp, modifier = Modifier.clickable { speaker.speak(h.ch) })
                 Text(h.name, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(h.note, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { sel = (sel - 1 + harfler.size) % harfler.size }) { Text("◀ Önceki", color = Color.White) }
-                    Button(onClick = { sel = (sel + 1) % harfler.size }) { Text("Sonraki ▶") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { sel = (sel - 1 + harfler.size) % harfler.size }) { Text("◀", color = Color.White) }
+                    Button(onClick = { speaker.speak(h.ch) }) { Text("🔊 Dinle") }
+                    OutlinedButton(onClick = { sel = (sel + 1) % harfler.size }) { Text("▶", color = Color.White) }
                 }
                 Text("${sel + 1} / ${harfler.size}", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
             }
@@ -153,7 +155,7 @@ private fun ElifBa() {
             Column(
                 Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp))
                     .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { sel = i },
+                    .clickable { sel = i; speaker.speak(harfler[i].ch) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Text(harfler[i].ch, fontSize = 30.sp, color = if (active) Color.White else MaterialTheme.colorScheme.onSurface)

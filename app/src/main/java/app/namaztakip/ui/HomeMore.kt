@@ -110,12 +110,7 @@ private fun RamazanCountdownCard(onClick: () -> Unit) {
                 )
                 Text("Oruç, teravih ve hatim takibi", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
             }
-            Text(
-                "➕ Widget", color = Color.White, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.18f))
-                    .clickable { WidgetPin.request(context, app.namaztakip.widget.RamazanWidget::class.java) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
+            WidgetPlusButton { WidgetPin.request(it, app.namaztakip.widget.RamazanWidget::class.java) }
         }
     }
 }
@@ -170,7 +165,10 @@ private fun WidgetsCard() {
     )
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Dokun, ana ekranına eklensin.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Widget, telefonunun ana ekranına (uygulamaların durduğu ekrana) koyduğun küçük bir kutucuktur. Uygulamayı açmadan vakitleri, Ramazan'a ya da mübarek güne kalan süreyi gösterir. Birine dokun, açılan pencerede \"Ekle\"ye bas.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items.forEach { (emoji, label, cls) ->
                     Column(

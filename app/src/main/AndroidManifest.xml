@@ -18,6 +18,12 @@
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".NamazApp"
         android:allowBackup="true"
@@ -86,6 +92,58 @@
             android:targetActivity=".ui.AppActivity"
             android:icon="@mipmap/ic_logo_kabe"
             android:roundIcon="@mipmap/ic_logo_kabe"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LogoAyYildiz"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_ayyildiz"
+            android:roundIcon="@mipmap/ic_logo_ayyildiz"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LogoHilal"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_hilal"
+            android:roundIcon="@mipmap/ic_logo_hilal"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LogoKabeAltin"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_kabealtin"
+            android:roundIcon="@mipmap/ic_logo_kabealtin"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LogoKabeYesil"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_logo_kabeyesil"
+            android:roundIcon="@mipmap/ic_logo_kabeyesil"
             android:enabled="false"
             android:exported="true">
             <intent-filter>

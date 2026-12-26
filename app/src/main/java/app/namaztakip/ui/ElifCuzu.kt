@@ -225,6 +225,7 @@ fun ElifCuzuScreen() {
 @Composable
 private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
     var shown by remember(index) { mutableStateOf(setOf<Int>()) }
+    val speaker = rememberArabicSpeaker()
     val cols = if (d.wide) 1 else 4
     LazyVerticalGrid(
         GridCells.Fixed(cols), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
@@ -239,7 +240,7 @@ private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
                 Text("${index + 1}. ders", color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge)
                 Text("${d.emoji}  ${d.title}", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(d.info, color = Color.White.copy(alpha = 0.92f))
-                Text("Önce kendin okumayı dene, sonra karta dokunup okunuşuna bak.", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+                Text("Önce kendin okumayı dene, sonra karta dokun: okunuşu görünür ve sesli okunur 🔊", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
             }
         }
         items(d.items.size, span = { GridItemSpan(1) }) { i ->
@@ -248,7 +249,7 @@ private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(if (open) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { shown = if (open) shown - i else shown + i }
+                    .clickable { if (!open) shown = shown + i; speaker.speak(o.ar) }
                     .padding(vertical = 12.dp, horizontal = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

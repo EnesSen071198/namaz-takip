@@ -1,5 +1,7 @@
 package app.namaztakip.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -127,6 +129,7 @@ fun RamazanScreen(vm: MainViewModel, onNavigate: (Tab, ExploreSection?) -> Unit)
         // Üst kart: geri sayım
         item {
             val todayDay = days.firstOrNull { it.date == today.toString() }
+            Box {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
                     .background(Brush.linearGradient(listOf(Color(0xFF1A1446), Color(0xFF4B2A7A), Color(0xFFB0567A)))).padding(22.dp),
@@ -159,15 +162,8 @@ fun RamazanScreen(vm: MainViewModel, onNavigate: (Tab, ExploreSection?) -> Unit)
                         TimePill("İftar (akşam)", d.aksam, Modifier.weight(1f))
                     }
                 }
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                Text(
-                    "➕ Ana ekrana widget ekle",
-                    color = Color.White, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.18f))
-                        .clickable { app.namaztakip.widget.WidgetPin.request(ctx, app.namaztakip.widget.RamazanWidget::class.java) }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                )
+            }
+            WidgetPlusButton(Modifier.align(Alignment.TopEnd).padding(14.dp)) { ctx -> app.namaztakip.widget.WidgetPin.request(ctx, app.namaztakip.widget.RamazanWidget::class.java) }
             }
         }
 
@@ -464,4 +460,16 @@ fun KazaOrucScreen() {
             }
         }
     }
+}
+
+/** Sağ üst köşede küçük "+" düğmesi: ana ekrana widget ekler. */
+@Composable
+fun WidgetPlusButton(modifier: Modifier = Modifier, onClick: (android.content.Context) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Box(
+        modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .background(Color.White.copy(alpha = 0.2f)).clickable { onClick(ctx) }
+            .semantics { contentDescription = "Ana ekrana widget ekle" },
+        contentAlignment = Alignment.Center,
+    ) { Text("+", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
 }

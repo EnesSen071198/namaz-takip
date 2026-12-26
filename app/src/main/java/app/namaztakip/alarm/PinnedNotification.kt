@@ -38,6 +38,17 @@ object NotifStyle {
     fun button(c: Context) = p(c).getBoolean("pn_button", true)
     fun showGunes(c: Context) = p(c).getBoolean("pn_gunes", true)
     fun bigText(c: Context) = p(c).getBoolean("pn_big", false)
+    /** Arka plan: 0 = sistem (telefonun kendi rengi). */
+    val backgrounds = listOf(
+        Triple("Sistem", 0, listOf(0xFF2B2F2C, 0xFF2B2F2C)),
+        Triple("Gece", R.drawable.notif_bg_gece, listOf(0xFF0A1230, 0xFF24408A)),
+        Triple("Zümrüt", R.drawable.notif_bg_zumrut, listOf(0xFF06281E, 0xFF1F7A57)),
+        Triple("Şafak", R.drawable.notif_bg_safak, listOf(0xFF1B1446, 0xFFB0567A)),
+        Triple("Kâbe", R.drawable.notif_bg_kabe, listOf(0xFF000000, 0xFF3A2E14)),
+        Triple("Toprak", R.drawable.notif_bg_kahve, listOf(0xFF2A1A0C, 0xFF7A4A22)),
+    )
+    fun bg(c: Context) = p(c).getInt("pn_bg", 0).coerceIn(0, backgrounds.size - 1)
+    fun setBg(c: Context, i: Int) = p(c).edit().putInt("pn_bg", i).apply()
     fun accent(c: Context) = p(c).getInt("pn_accent", 0).coerceIn(0, accents.size - 1)
     fun accentColor(c: Context) = accents[accent(c)].second
     fun set(c: Context, key: String, v: Boolean) = p(c).edit().putBoolean(key, v).apply()
@@ -94,6 +105,14 @@ object PinnedNotification {
             v.setTextViewText(R.id.n_place, settings.placeLabel)
             v.setTextViewText(R.id.n_count, countText)
             v.setTextColor(R.id.n_count, accent)
+            val bgRes = NotifStyle.backgrounds[NotifStyle.bg(context)].second
+            if (bgRes != 0) {
+                v.setInt(R.id.n_root, "setBackgroundResource", bgRes)
+                val pad = (12 * context.resources.displayMetrics.density).toInt()
+                v.setViewPadding(R.id.n_root, pad, pad, pad, pad)
+                val white = 0xFFFFFFFF.toInt()
+                listOf(R.id.n_next, R.id.n_countdown, R.id.n_place).forEach { v.setTextColor(it, white) }
+            }
             if (!NotifStyle.place(context)) v.setViewVisibility(R.id.n_place, android.view.View.GONE)
             if (!NotifStyle.count(context)) v.setViewVisibility(R.id.n_count, android.view.View.GONE)
         }
@@ -101,6 +120,11 @@ object PinnedNotification {
         val small = RemoteViews(context.packageName, R.layout.notif_pinned).also(::header)
         val big = RemoteViews(context.packageName, R.layout.notif_pinned_big).also(::header)
         fillTimes(context, big, today, next.vakit.takeIf { next.day.date == today.date }, prayed)
+        if (NotifStyle.backgrounds[NotifStyle.bg(context)].second != 0) {
+            val white = 0xFFFFFFFF.toInt()
+            val nextV = next.vakit.takeIf { next.day.date == today.date }
+            cells.forEach { (v, ids) -> if (v != nextV) { big.setTextColor(ids.first, white); big.setTextColor(ids.second, white) } }
+        }
         if (!NotifStyle.showGunes(context)) big.setViewVisibility(R.id.n_cell_gunes, android.view.View.GONE)
 
         val builder = NotificationCompat.Builder(context, NamazApp.CHANNEL_PIN)

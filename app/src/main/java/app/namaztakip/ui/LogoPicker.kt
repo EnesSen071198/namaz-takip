@@ -43,6 +43,10 @@ enum class AppLogo(val alias: String, val label: String, val colors: List<Long>,
     ALTIN("LogoAltin", "Altın", listOf(0xFF3E2A08, 0xFF8A5A1E, 0xFFE3B36B), R.drawable.ic_launcher_foreground),
     TURKUAZ("LogoTurkuaz", "Turkuaz", listOf(0xFF052A33, 0xFF0E6E78, 0xFF4DB3B8), R.drawable.ic_launcher_foreground),
     KABE("LogoKabe", "Kâbe", listOf(0xFF000000, 0xFF1A1A1A, 0xFF3A2E14), R.drawable.ic_logo_fg_kabe),
+    AYYILDIZ("LogoAyYildiz", "Ay yıldız", listOf(0xFF0A1230, 0xFF16245A, 0xFF24408A), R.drawable.ic_logo_fg_ayyildiz),
+    HILAL("LogoHilal", "Hilal", listOf(0xFF1B1446, 0xFF4B2A7A, 0xFFB0567A), R.drawable.ic_logo_fg_hilal),
+    KABEALTIN("LogoKabeAltin", "Kâbe altın", listOf(0xFF5A3A0E, 0xFFA8742A, 0xFFF0CC80), R.drawable.ic_logo_fg_kabe),
+    KABEYESIL("LogoKabeYesil", "Kâbe yeşil", listOf(0xFF04241A, 0xFF0F5C45, 0xFF3BAE7E), R.drawable.ic_logo_fg_kabe),
     ;
 
     companion object {
@@ -72,7 +76,7 @@ fun LogoCard() {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Uygulama simgesi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            AppLogo.entries.chunked(3).forEach { row ->
+            AppLogo.entries.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { l ->
                         val sel = l == current
@@ -88,10 +92,11 @@ fun LogoCard() {
                                     .border(if (sel) 3.dp else 0.dp, if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(22.dp)),
                             ) { Image(painterResource(l.fg), null, Modifier.fillMaxSize()) }
                             Spacer(Modifier.height(4.dp))
-                            Text(l.label, style = MaterialTheme.typography.labelMedium, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                            Text(l.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
                                 color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         }
                     }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             Text("Simge değişince ana ekrandaki kısayol birkaç saniye içinde yenilenir. Bazı telefonlarda simgeyi ana ekrana yeniden eklemen gerekebilir.",
