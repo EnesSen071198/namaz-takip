@@ -181,17 +181,20 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
         }
     }
 
+    // Açık sekmeye tekrar basınca o sekmenin ana sayfasına dön (içerideki ekranlar kapanır).
+    var tabReset by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Scaffold(
         bottomBar = {
             BottomBar(if (tab == Tab.QIBLA) Tab.EXPLORE else tab) {
                 // Keşfet'e basınca her zaman ana listeye dön (açık bölüm kapanır).
                 if (it == Tab.EXPLORE) vm.exploreSection.value = null
+                if (it == tab) tabReset++
                 tab = it
             }
         },
     ) { padding ->
         Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
-            when (tab) {
+            androidx.compose.runtime.key(tab, tabReset) { when (tab) {
                 Tab.TIMES -> HomeScreen(
                     vm, s,
                     onLocation = { choosingLocation = true },
@@ -205,7 +208,7 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
                 Tab.RAMAZAN -> RamazanScreen(vm) { t, section -> vm.exploreSection.value = section; tab = t }
                 Tab.GUNLER -> GunlerScreen(asTab = true)
                 Tab.SETTINGS -> SettingsScreen(vm, s, onLocation = { choosingLocation = true })
-            }
+            } }
         }
     }
 }
