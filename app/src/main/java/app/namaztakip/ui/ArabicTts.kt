@@ -53,7 +53,7 @@ class ArabicSpeaker(private val context: Context) {
             speak(trFallback); return
         }
         tts.setSpeechRate(0.6f)
-        tts.speak(ar, TextToSpeech.QUEUE_FLUSH, null, "salahly")
+        tts.speak(app.namaztakip.alarm.EzanDuasi.forTts(ar), TextToSpeech.QUEUE_FLUSH, null, "salahly")
     }
     private var warned = false
 

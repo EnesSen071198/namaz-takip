@@ -42,6 +42,22 @@ object EzanDuasi {
     fun textEnabled(c: Context) = prefs(c).getBoolean("ezan_duasi_metin", true)
     fun setTextEnabled(c: Context, on: Boolean) = prefs(c).edit().putBoolean("ezan_duasi_metin", on).apply()
 
+    /**
+     * Ses motoruna gidecek Arapçayı düzeltir (ekrandaki yazı değişmez).
+     * Türk mushaf imlasında kelime başındaki elif hemzesiz yazılır (اَ اِ اُ); ses motoru bunu
+     * "elif" harfi diye ya da sessiz okuyor. Hemzeli yazıma çeviririz (أَ إِ أُ), okunuş aynı kalır.
+     * Kur'an'daki küçük durak/okuma işaretleri (۪ ۟ ٓ gibi) motoru şaşırttığı için atılır.
+     */
+    fun forTts(text: String): String {
+        var t = text.replace(Regex("[\u06D6-\u06ED\u0653]"), "")
+        t = t.replace(Regex("(^|[^\u0621-\u064A])\u0627(\u0651?)\u064E")) { m -> m.groupValues[1] + "\u0623" + m.groupValues[2] + "\u064E" }
+        t = t.replace(Regex("(^|[^\u0621-\u064A])\u0627(\u0651?)\u0650")) { m -> m.groupValues[1] + "\u0625" + m.groupValues[2] + "\u0650" }
+        t = t.replace(Regex("(^|[^\u0621-\u064A])\u0627(\u0651?)\u064F")) { m -> m.groupValues[1] + "\u0623" + m.groupValues[2] + "\u064F" }
+        // Tek başına elif harfi: adını söylesin.
+        if (t.trim() == "\u0627") t = "أَلِفْ"
+        return t
+    }
+
     // ---- Arapça ses seçimi ----
     const val GOOGLE_TTS = "com.google.android.tts"
     /** Google ses motoru kuruluysa onu kullan (Samsung motorunda Arapça ses çoğu zaman yok). */
@@ -170,7 +186,7 @@ class EzanDuasiService : Service() {
             override fun onDone(utteranceId: String?) { handler.postDelayed({ finish() }, 800) }
             @Deprecated("") override fun onError(utteranceId: String?) { handler.post { finish() } }
         })
-        t.speak(if (ar) EzanDuasi.AR else EzanDuasi.OKUNUS, TextToSpeech.QUEUE_FLUSH, null, "ezan_duasi")
+        t.speak(if (ar) EzanDuasi.forTts(EzanDuasi.AR) else EzanDuasi.OKUNUS, TextToSpeech.QUEUE_FLUSH, null, "ezan_duasi")
     }
 
     private fun finish() {
