@@ -143,7 +143,9 @@ fun RamazanScreen(vm: MainViewModel, onNavigate: (Tab, ExploreSection?) -> Unit)
                 if (range != null && !inRamadan) {
                     val left = ChronoUnit.DAYS.between(today, range.first)
                     Text("$left gün kaldı", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Light)
-                    Text("İlk teravih bir önceki akşam, ilk sahur o gecenin sonunda.", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                    Text("İlk oruç: ${range.first.format(DateTimeFormatter.ofPattern("d MMMM yyyy EEEE", tr))}", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    Text("İlk teravih: ${range.first.minusDays(1).format(DateTimeFormatter.ofPattern("d MMMM EEEE", tr))} akşamı", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                    Text("Ramazan Bayramı: ${range.second.format(DateTimeFormatter.ofPattern("d MMMM yyyy EEEE", tr))}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
                 }
                 todayDay?.let { d ->
                     val iftar = d.at(Vakit.AKSAM)
@@ -191,6 +193,23 @@ fun RamazanScreen(vm: MainViewModel, onNavigate: (Tab, ExploreSection?) -> Unit)
             Card(shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Oruç ve teravih takibi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    val bas = ramadanDays.first()
+                    val bayram = ramadanDays.last().plusDays(1)
+                    val uzun = DateTimeFormatter.ofPattern("d MMMM yyyy EEEE", tr)
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF7B5CC4).copy(alpha = 0.16f)).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        val baslik = when {
+                            today.isBefore(bas) -> "Ramazan ${bas.format(uzun)} başlıyor"
+                            inRamadan -> "Ramazan ${bas.format(uzun)} başladı"
+                            else -> "Ramazan ${bas.format(uzun)} başlamıştı"
+                        }
+                        Text(baslik, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("İlk oruç ${bas.format(DateTimeFormatter.ofPattern("d MMMM", tr))} · İlk teravih ${bas.minusDays(1).format(DateTimeFormatter.ofPattern("d MMMM", tr))} akşamı", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Son oruç ${ramadanDays.last().format(DateTimeFormatter.ofPattern("d MMMM", tr))} · Ramazan Bayramı ${bayram.format(DateTimeFormatter.ofPattern("d MMMM EEEE", tr))}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (today.isBefore(bas)) Text("Başlamasına ${ChronoUnit.DAYS.between(today, bas)} gün var", style = MaterialTheme.typography.labelMedium, color = Color(0xFF7B5CC4), fontWeight = FontWeight.SemiBold)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MiniStat("Oruç", "$oruc/${ramadanDays.size}", Color(0xFF2E9E6E), Modifier.weight(1f))
                         MiniStat("Teravih", "$teravih/${ramadanDays.size}", Color(0xFF7B5CC4), Modifier.weight(1f))
@@ -214,7 +233,8 @@ fun RamazanScreen(vm: MainViewModel, onNavigate: (Tab, ExploreSection?) -> Unit)
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                                 ) {
                                     Text("${ramadanDays.indexOf(d) + 1}", fontWeight = FontWeight.Bold, color = if (o || t) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = if (future) 0.4f else 1f))
-                                    Text((if (o) "☾" else "") + (if (t) "✦" else ""), fontSize = 10.sp, color = Color.White)
+                                    if (o || t) Text((if (o) "☾" else "") + (if (t) "✦" else ""), fontSize = 10.sp, color = Color.White)
+                                    else Text(d.format(DateTimeFormatter.ofPattern("d MMM", tr)), fontSize = 9.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (future) 0.6f else 1f))
                                 }
                             }
                             repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
