@@ -461,7 +461,7 @@ private fun ExtraNotifCard(place: String) {
                 }
                 Switch(checked = dua, onCheckedChange = { dua = it; app.namaztakip.alarm.EzanDuasi.setEnabled(context, it) })
             }
-            if (dua) ArabicVoicePicker()
+            ArabicVoicePicker()
             if (dua) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { app.namaztakip.alarm.EzanDuasi.test(context) }) { Text("▶ Dinle") }
                 TextButton(onClick = {

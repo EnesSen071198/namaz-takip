@@ -77,7 +77,7 @@ fun ArabicVoicePicker() {
                         }, label = { Text(EzanDuasi.voiceLabel(v, i)) })
                     }
                 }
-                Text("Bir sese dokun, dinle, beğendiğin seçili kalsın. Kur'an Öğreniyorum ve Elif-Bâ'daki Arapça okumalar da bu sesi kullanır.",
+                Text("Bir sese dokun, dinle, beğendiğin seçili kalsın. Ezan duası, bütün dualar, Kur'an Öğreniyorum ve Elif-Bâ aynı sesi kullanır.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

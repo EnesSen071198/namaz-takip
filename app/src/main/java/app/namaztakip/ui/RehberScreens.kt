@@ -248,6 +248,15 @@ fun DuaSheet(d: app.namaztakip.content.Dua, onDismiss: () -> Unit) {
                     )
                 }
             }
+            if (d.arabicText.isNotEmpty()) {
+                val speaker = rememberArabicSpeaker()
+                var voices by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.Button(onClick = { speaker.speakArabic(d.arabicText, d.okunus) }) { Text("▶ Arapça dinle") }
+                    androidx.compose.material3.OutlinedButton(onClick = { voices = !voices }) { Text(if (voices) "Kapat" else "🎙 Ses seç") }
+                }
+                if (voices) ArabicVoicePicker()
+            }
             Text("Okunuşu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(d.okunus, fontSize = (16 * k).sp, lineHeight = (26 * k).sp)
             Text("Anlamı", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
