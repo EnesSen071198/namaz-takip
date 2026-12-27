@@ -243,8 +243,9 @@ fun QuranScreen() {
         item(span = { GridItemSpan(2) }) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Sûre ara: Yâsîn, Mülk, 36...") }, singleLine = true, shape = RoundedCornerShape(16.dp))
         }
+        val q = searchKey(query)
         val all = quran?.surahs.orEmpty().filter { s ->
-            query.isBlank() || Mushaf.name(s.no).contains(query.trim(), ignoreCase = true) || s.no.toString() == query.trim()
+            q.isEmpty() || searchKey(Mushaf.name(s.no)).contains(q) || s.no.toString() == query.trim()
         }
         if (quran == null) item(span = { GridItemSpan(2) }) { Text("Yükleniyor...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(all.size, span = { GridItemSpan(2) }) { i -> SurahRow(all[i]) { openAt(all[i].no, 1) } }
@@ -551,3 +552,9 @@ fun YasinCard(onClick: () -> Unit) {
 /** Kur'an sekmesi dışından Yâsîn'i açar. */
 @Composable
 fun YasinReader(onBack: () -> Unit) = MushafReader(ReadArgs(36, 1, 0, 1, 0), onBack)
+
+/** Aramada şapka, kesme ve büyük/küçük harf farkını yok sayar: "yasin" → Yâsîn, "mulk" → Mülk. */
+internal fun searchKey(s: String): String {
+    val m = mapOf('â' to 'a', 'î' to 'i', 'û' to 'u', 'ı' to 'i', 'ü' to 'u', 'ö' to 'o', 'ş' to 's', 'ç' to 'c', 'ğ' to 'g', 'İ' to 'i', 'Â' to 'a', 'Î' to 'i', 'Û' to 'u')
+    return s.lowercase(java.util.Locale.forLanguageTag("tr")).map { m[it] ?: it }.filter { it.isLetterOrDigit() }.joinToString("")
+}

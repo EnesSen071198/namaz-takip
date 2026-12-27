@@ -442,10 +442,18 @@ private fun ExtraNotifCard() {
     var dua by remember { mutableStateOf(app.namaztakip.alarm.EzanDuasi.enabled(context)) }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            var duaText by remember { mutableStateOf(app.namaztakip.alarm.EzanDuasi.textEnabled(context)) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("🤲 Ezandan sonra ezan duası", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Vakit bildirimi çaldıktan sonra dua sesli okunur. Telefon sessizdeyse okunmaz.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("🤲 Bildirimde ezan duası", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Vakit girince gelen bildirimin altında ezan duasının okunuşu ve anlamı yazar. Bildirimi aşağı çekince görünür.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = duaText, onCheckedChange = { duaText = it; app.namaztakip.alarm.EzanDuasi.setTextEnabled(context, it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("🔊 Ezan duasını sesli oku", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Bildirimden sonra telefonun ses motoru duayı okur (makine sesi). Telefon sessizdeyse okunmaz.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = dua, onCheckedChange = { dua = it; app.namaztakip.alarm.EzanDuasi.setEnabled(context, it) })
             }
@@ -455,7 +463,6 @@ private fun ExtraNotifCard() {
                     runCatching { context.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }) { Text("Ses ayarları") }
             }
-            if (dua) Text("Dua telefonun Arapça ses motoruyla okunur. Arapça ses yoksa \"Ses ayarları\"ndan Arapça'yı indir.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

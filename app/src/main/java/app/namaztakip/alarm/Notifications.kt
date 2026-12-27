@@ -86,11 +86,16 @@ object Notifications {
         )
 
     fun showAt(context: Context, v: Vakit, date: String, timeText: String, place: String) {
-        val title = if (v == Vakit.GUNES) "Güneş doğdu" else "${v.prayerLabel} namazı vakti girdi"
+        val title = if (v == Vakit.GUNES) "Güneş doğdu" else "${place.substringAfterLast(", ").trim().ifEmpty { place }}: ${v.prayerLabel} ezanı vakti girdi"
         val text = if (v == Vakit.GUNES) "Sabah namazı vakti çıktı · $timeText" else "$timeText · $place"
         val builder = base(context, Sounds.vakitChannel(context), title, text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        if (v.isPrayer && EzanDuasi.textEnabled(context)) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(
+                "$text\n\n🤲 Ezan duası\n${EzanDuasi.OKUNUS}\n\n${EzanDuasi.MEAL}\n(${EzanDuasi.KAYNAK})"
+            ))
+        }
         if (v.isPrayer) {
             builder.addAction(0, "Kıldım ✓", prayedIntent(context, date, v, idAt(v)))
         }

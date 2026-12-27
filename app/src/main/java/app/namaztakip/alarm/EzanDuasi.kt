@@ -35,8 +35,12 @@ object EzanDuasi {
     const val KAYNAK = "Buhârî, Ezân 8"
 
     private fun prefs(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE)
-    fun enabled(c: Context) = prefs(c).getBoolean("ezan_duasi", true)
-    fun setEnabled(c: Context, on: Boolean) = prefs(c).edit().putBoolean("ezan_duasi", on).apply()
+    /** Sesli okuma (telefonun ses motoru). Varsayılan kapalı. */
+    fun enabled(c: Context) = prefs(c).getBoolean("ezan_duasi_ses", false)
+    fun setEnabled(c: Context, on: Boolean) = prefs(c).edit().putBoolean("ezan_duasi_ses", on).apply()
+    /** Vakit bildiriminin altında ezan duası metni. Varsayılan açık. */
+    fun textEnabled(c: Context) = prefs(c).getBoolean("ezan_duasi_metin", true)
+    fun setTextEnabled(c: Context, on: Boolean) = prefs(c).edit().putBoolean("ezan_duasi_metin", on).apply()
 
     /** Seçili bildirim sesinin süresi (ms); ezan bitince dua başlasın diye. */
     fun soundLengthMs(c: Context): Long {
