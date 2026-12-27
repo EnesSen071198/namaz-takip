@@ -204,3 +204,22 @@ adb shell am start -W -n $A
 shot 7-home-dark 5
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
 ls -la shots
+# --- Tablet görüntüleri (Play Store için) ---
+adb shell wm size 1600x2560
+adb shell wm density 320
+sleep 3
+tshot() { adb shell am force-stop $P; adb shell am start -W -n $A "$@"; }
+tshot; shot T-1-home 6
+tshot --es tab RAMAZAN; shot T-2-ramazan 5
+tshot --es tab EXPLORE --es section COCUK; shot T-3-cocuk 5
+tap_text "Elif Cüzü"; shot T-3b-elifcuzu 3
+tshot --es tab SETTINGS; shot T-4-settings 5
+tap_text "Tema ve renkler"; shot T-4b-tema 3
+tshot --es tab EXPLORE; shot T-5-explore 5
+tshot --es tab TRACK; shot T-6-track 5
+tshot --es tab QURAN; shot T-7-quran 5
+tshot --es tab EXPLORE --es section ZIKIR; shot T-8-zikir 5
+tshot --es tab EXPLORE --es section KERAHAT; shot T-9-kerahat 5
+tshot --es tab GUNLER; shot T-10-gunler 5
+adb shell wm size reset
+adb shell wm density reset
