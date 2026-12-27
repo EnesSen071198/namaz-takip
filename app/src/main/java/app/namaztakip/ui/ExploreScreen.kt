@@ -156,6 +156,7 @@ fun ExploreScreen(vm: MainViewModel, onQibla: () -> Unit = {}) {
                 ExploreSection.ZEKAT -> "Nisap ve zekât hesabı"
                 ExploreSection.KAZAORUC -> "Borç sayacı ve bilgiler"
                 ExploreSection.KABE -> "Tarihi, bölümleri, Mescid-i Harâm"
+                ExploreSection.YAKIN -> "En yakın camiler, yol tarifi"
                 ExploreSection.HAC -> "Adım adım hac ve umre"
                 ExploreSection.SAHABE -> "${app.namaztakip.content.Sahabeler.sections.size} sahabenin hayatı"
                 ExploreSection.TARIH -> "Siyer ve önemli olaylar"
