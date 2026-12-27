@@ -114,6 +114,7 @@ fun QuranScreen() {
     var planDialog by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var tick by remember { mutableIntStateOf(0) }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
 
     if (kurs) {
         BackHandler { kurs = false }
@@ -243,12 +244,32 @@ fun QuranScreen() {
         item(span = { GridItemSpan(2) }) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Sûre ara: Yâsîn, Mülk, 36...") }, singleLine = true, shape = RoundedCornerShape(16.dp))
         }
+        val readSet = tick.let { Hatim.readSurahs(context) }
+        item(span = { GridItemSpan(2) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📗 ${readSet.size} / 114 sûre okundu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("%${readSet.size * 100 / 114}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                LinearProgressIndicator(progress = { readSet.size / 114f }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Tümü (114)", "✓ Okuduklarım (${readSet.size})", "Kalanlar (${114 - readSet.size})").forEachIndexed { i, l ->
+                        FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(l, maxLines = 1) })
+                    }
+                }
+            }
+        }
         val q = searchKey(query)
         val all = quran?.surahs.orEmpty().filter { s ->
-            q.isEmpty() || searchKey(Mushaf.name(s.no)).contains(q) || s.no.toString() == query.trim()
+            (q.isEmpty() || searchKey(Mushaf.name(s.no)).contains(q) || s.no.toString() == query.trim()) &&
+                when (filter) { 1 -> s.no in readSet; 2 -> s.no !in readSet; else -> true }
         }
         if (quran == null) item(span = { GridItemSpan(2) }) { Text("Yükleniyor...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(all.size, span = { GridItemSpan(2) }) { i -> SurahRow(all[i]) { openAt(all[i].no, 1) } }
+        else if (all.isEmpty()) item(span = { GridItemSpan(2) }) {
+            Text(if (filter == 1 && query.isBlank()) "Henüz okundu işaretlediğin sûre yok. Sûreyi açınca en üstteki \"Okudum\" düğmesine dokun." else "Sonuç yok.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(all.size, span = { GridItemSpan(2) }) { i -> SurahRow(all[i], all[i].no in readSet) { openAt(all[i].no, 1) } }
 
         item(span = { GridItemSpan(2) }) {
             GroupHeader("🤲", "Kur'an'daki dualar (${app.namaztakip.content.KuranDualari.list.size})", MaterialTheme.colorScheme.primary)
@@ -269,19 +290,19 @@ fun QuranScreen() {
 }
 
 @Composable
-private fun SurahRow(s: FSurah, onClick: () -> Unit) {
+private fun SurahRow(s: FSurah, read: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-            Text("${s.no}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Box(Modifier.size(38.dp).clip(CircleShape).background(if (read) Color(0xFF2E7D32) else MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+            Text(if (read) "✓" else "${s.no}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (read) Color.White else MaterialTheme.colorScheme.onPrimaryContainer)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(Mushaf.name(s.no), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("${if (s.type == "Meccan") "Mekkî" else "Medenî"} · ${s.ayahs.size} ayet · sayfa ${s.ayahs.first().p}",
+            Text((if (read) "${s.no}. sûre · okundu · " else "") + "${if (s.type == "Meccan") "Mekkî" else "Medenî"} · ${s.ayahs.size} ayet · sayfa ${s.ayahs.first().p}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(s.ar.removePrefix("سُورَةُ ").trim(), fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
@@ -342,7 +363,7 @@ internal fun MushafReader(args: ReadArgs, onBack: () -> Unit) {
     val player = remember { arrayOfNulls<MediaPlayer>(1) }
     val listState = rememberLazyListState()
     val withBesmele = args.from == 1 && args.surah != 1 && args.surah != 9
-    val headerItems = 2 + (if (withBesmele) 1 else 0)
+    val headerItems = 2 + (if (withBesmele) 1 else 0) + (if (surah != null && args.from == 1) 1 else 0)
     val playSession = remember { intArrayOf(0) }
 
     fun okunusOf(i: Int, a: app.namaztakip.content.FAyah) = fav?.okunus?.getOrNull(i) ?: Mushaf.okunus(a.ok)
@@ -418,6 +439,26 @@ internal fun MushafReader(args: ReadArgs, onBack: () -> Unit) {
                         "${args.surah}. sûre · ${if (surah?.type == "Meccan") "Mekkî" else "Medenî"} · ${ayahs.size} ayet" + (ayahs.firstOrNull()?.let { " · sayfa ${it.p}, ${it.j}. cüz" } ?: ""),
                         color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall,
                     )
+                }
+            }
+            if (surah != null && args.from == 1) item {
+                var sRead by remember(surah.no) { mutableStateOf(Hatim.isSurahRead(context, surah.no)) }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(if (sRead) Color(0xFF2E7D32).copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (sRead) "✓ Bu sûreyi okudun" else "Bu sûreyi okudun mu?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(if (sRead) (Hatim.surahDate(context, surah.no)?.let { "İşaretlendi: $it" } ?: "Okuduklarım listesinde") else "İşaretle, \"Okuduklarım\" listesine geçsin",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (sRead) OutlinedButton(onClick = { sRead = false; Hatim.markSurah(context, surah, false); pagesTick++ }) { Text("Geri al") }
+                    else Button(onClick = {
+                        sRead = true; Hatim.markSurah(context, surah, true); pagesTick++
+                        android.widget.Toast.makeText(context, "${Mushaf.name(surah.no)} okundu · ${Hatim.readSurahs(context).size}/114", android.widget.Toast.LENGTH_SHORT).show()
+                    }) { Text("✓ Okudum") }
                 }
             }
             item {

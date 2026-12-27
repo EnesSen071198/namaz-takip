@@ -98,6 +98,29 @@ object Hatim {
         if (p(c).getString("start", null) == null) e.putString("start", today)
         e.apply()
     }
+    /** Okunan sûreler (114 karakterlik 0/1 dizisi). Hatimden bağımsız, sıfırlanmaz. */
+    fun readSurahs(c: Context): Set<Int> {
+        val str = p(c).getString("surahs", "") ?: ""
+        return (1..114).filter { str.getOrNull(it - 1) == '1' }.toSet()
+    }
+    fun isSurahRead(c: Context, no: Int) = no in readSurahs(c)
+    /** Sûreyi okundu işaretler; sûreye tamamen ait sayfalar hatimde de okundu sayılır. */
+    fun markSurah(c: Context, s: FSurah, read: Boolean) {
+        val set = readSurahs(c).toMutableSet()
+        if (read) set += s.no else set -= s.no
+        p(c).edit().putString("surahs", (1..114).joinToString("") { if (it in set) "1" else "0" })
+            .putString("surah_date_${s.no}", if (read) LocalDate.now().toString() else null).apply()
+        if (read) {
+            val all = Mushaf.cached()
+            val pages = s.ayahs.map { it.p }.distinct()
+            pages.forEach { pg ->
+                val others = all?.surahs?.any { o -> o.no != s.no && o.ayahs.any { it.p == pg } } ?: true
+                if (!others) markPage(c, pg, true)
+            }
+        }
+    }
+    fun surahDate(c: Context, no: Int): String? = p(c).getString("surah_date_$no", null)
+
     fun firstUnread(c: Context): Int = readPages(c).indexOfFirst { !it }.let { if (it < 0) 1 else it + 1 }
     fun todayCount(c: Context) = p(c).getInt("d_${LocalDate.now()}", 0)
     fun completed(c: Context) = p(c).getInt("done", 0)
