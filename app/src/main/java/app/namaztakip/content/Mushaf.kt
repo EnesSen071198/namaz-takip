@@ -163,15 +163,29 @@ object QuranAudio {
     private fun dir(c: Context) = File(c.filesDir, "quran_audio").apply { mkdirs() }
     fun cachedFile(c: Context, g: Int) = File(dir(c), "$g.mp3").takeIf { it.exists() && it.length() > 1000 }
 
+    /** Ayetin sesini indirir; ilk kaynak açılmazsa ikinci kaynağı (EveryAyah, aynı kıraat) dener. */
     suspend fun download(c: Context, g: Int): File? = withContext(Dispatchers.IO) {
-        cachedFile(c, g) ?: runCatching {
-            val f = File(dir(c), "$g.mp3")
-            val tmp = File(dir(c), "$g.tmp")
-            val con = URL("https://cdn.islamic.network/quran/audio/64/ar.alafasy/$g.mp3").openConnection() as HttpURLConnection
-            con.connectTimeout = 15000; con.readTimeout = 30000
-            con.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
-            tmp.renameTo(f); f
-        }.getOrNull()
+        cachedFile(c, g)?.let { return@withContext it }
+        val f = File(dir(c), "$g.mp3")
+        val (s, n) = Mushaf.cached()?.surahs?.firstNotNullOfOrNull { su -> su.ayahs.firstOrNull { it.g == g }?.let { su.no to it.n } } ?: (0 to 0)
+        val urls = buildList {
+            add("https://cdn.islamic.network/quran/audio/64/ar.alafasy/$g.mp3")
+            if (s > 0) add("https://everyayah.com/data/Alafasy_64kbps/%03d%03d.mp3".format(s, n))
+        }
+        for (u in urls) repeat(2) {
+            val ok = runCatching {
+                val tmp = File(dir(c), "$g.tmp")
+                val con = URL(u).openConnection() as HttpURLConnection
+                con.connectTimeout = 15000; con.readTimeout = 30000; con.instanceFollowRedirects = true
+                con.setRequestProperty("User-Agent", "Salahly")
+                if (con.responseCode != 200) error("HTTP ${con.responseCode}")
+                con.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+                if (tmp.length() < 1000) { tmp.delete(); error("short") }
+                tmp.renameTo(f)
+            }.getOrDefault(false)
+            if (ok && f.exists()) return@withContext f
+        }
+        null
     }
 
     fun cacheSizeMb(c: Context) = (dir(c).listFiles()?.sumOf { it.length() } ?: 0L) / (1024 * 1024)
