@@ -14,8 +14,8 @@ import java.util.Locale
 /**
  * Çocuk Köşesi seslendirmesi.
  * - Kur'an'dan okunan yerler (Besmele, Fâtiha, İhlâs) gerçek hâfız kaydından (Mişârî Râşid el-Afâsî) çalınır.
- * - Harf adları ve hece okunuşları, Türkiye'deki Elif-Bâ öğretimindeki gibi ("Elif", "Be", "be bi bü")
- *   telefonun Türkçe ses motoruyla okunur. Arapça motor harfleri farklı adlarla (bâ, tâ...) okuduğu için kullanılmaz.
+ * - Harfler ve heceler Arapça ses motoruyla okunur; harf adları harekeli yazıldığı için doğru okunur.
+ *   Arapça ses yoksa Türkçe okunuşa düşer.
  */
 class ArabicSpeaker(private val context: Context) {
     private var ready = false
@@ -26,6 +26,31 @@ class ArabicSpeaker(private val context: Context) {
         ready = status == TextToSpeech.SUCCESS
         if (ready) runCatching { tts.setLanguage(Locale.forLanguageTag("tr-TR")) }
     }
+
+    /**
+     * Arapça metni Arapça ses motoruyla okur (harflerin mahreci doğru çıksın diye).
+     * Telefonda Arapça ses yoksa Türkçe okunuşa düşer.
+     */
+    fun speakArabic(ar: String, trFallback: String) {
+        stopPlayer()
+        if (!ready) {
+            Toast.makeText(context, "Ses motoru hazırlanıyor, bir saniye sonra tekrar dokun", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val ok = listOf("ar-SA", "ar", "ar-EG").any { tag ->
+            runCatching { tts.setLanguage(Locale.forLanguageTag(tag)) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE
+        }
+        if (!ok) {
+            if (!warned) {
+                warned = true
+                Toast.makeText(context, "Telefonda Arapça ses paketi yok, Türkçe okunuyor. Ayarlar > Metin okuma'dan Arapça sesi indirebilirsin.", Toast.LENGTH_LONG).show()
+            }
+            speak(trFallback); return
+        }
+        tts.setSpeechRate(0.6f)
+        tts.speak(ar, TextToSpeech.QUEUE_FLUSH, null, "salahly")
+    }
+    private var warned = false
 
     /** Okunuşu Türkçe motorla söyler. */
     fun speak(text: String) {

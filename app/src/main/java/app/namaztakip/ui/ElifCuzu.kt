@@ -215,7 +215,7 @@ fun ElifCuzuScreen() {
         }
         item {
             Text(
-                "Sesler: Kur'an'dan olan satırlar (Besmele, Fâtiha, İhlâs) hâfız Mişârî Râşid el-Afâsî'nin kaydıdır. Harf ve heceler telefonun Türkçe ses motoruyla, Elif-Bâ'daki gibi okunur. Okunuşlar yaklaşık Türkçe karşılıklardır. Doğru telaffuz için bir hocadan ya da ailenden dinleyerek tekrar etmek en iyisidir.",
+                "Sesler: Kur'an'dan olan satırlar (Besmele, Fâtiha, İhlâs) hâfız Mişârî Râşid el-Afâsî'nin kaydıdır. Harf ve heceler telefonun Arapça ses motoruyla okunur (Arapça ses yoksa Türkçe). Okunuşlar yaklaşık Türkçe karşılıklardır. Doğru telaffuz için bir hocadan ya da ailenden dinleyerek tekrar etmek en iyisidir.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -249,7 +249,7 @@ private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(if (open) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { if (!open) shown = shown + i; if (o.audio != null) speaker.play(o.audio) else speaker.speak(o.tr) }
+                    .clickable { if (!open) shown = shown + i; if (o.audio != null) speaker.play(o.audio) else speaker.speakArabic(o.ar, o.tr) }
                     .padding(vertical = 12.dp, horizontal = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

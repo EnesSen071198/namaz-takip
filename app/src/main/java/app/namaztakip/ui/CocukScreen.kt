@@ -106,6 +106,11 @@ fun CocukScreen() {
 // ---------- Elif-Bâ ----------
 private data class Harf(val ch: String, val name: String, val note: String)
 
+/** Harflerin harekeli Arapça adları (Arapça ses motoru doğru okusun diye), harfler listesiyle aynı sırada. */
+private val harfArapcaAd = listOf(
+    "أَلِفْ", "بَاءْ", "تَاءْ", "ثَاءْ", "جِيمْ", "حَاءْ", "خَاءْ", "دَالْ", "ذَالْ", "رَاءْ", "زَايْ", "سِينْ", "شِينْ", "صَادْ", "ضَادْ", "طَاءْ", "ظَاءْ", "عَيْنْ", "غَيْنْ", "فَاءْ", "قَافْ", "كَافْ", "لَامْ", "مِيمْ", "نُونْ", "وَاوْ", "هَاءْ", "يَاءْ",
+)
+
 private val harfler = listOf(
     Harf("ا", "Elif", "Uzun a sesi verir, ilk harftir."), Harf("ب", "Be", "Altında bir nokta var."),
     Harf("ت", "Te", "Üstünde iki nokta var."), Harf("ث", "Se", "Üstünde üç nokta var, dil ucu dişlere değer."),
@@ -138,13 +143,13 @@ private fun ElifBa() {
                     .background(Brush.linearGradient(listOf(Color(0xFF2E9E6E), Color(0xFF145C3E)))).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(h.ch, color = Color.White, fontSize = 96.sp, modifier = Modifier.clickable { speaker.speak(h.name) })
+                Text(h.ch, color = Color.White, fontSize = 96.sp, modifier = Modifier.clickable { speaker.speakArabic(harfArapcaAd[sel], h.name) })
                 Text(h.name, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(h.note, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { sel = (sel - 1 + harfler.size) % harfler.size }) { Text("◀", color = Color.White) }
-                    Button(onClick = { speaker.speak(h.name) }) { Text("🔊 Dinle") }
+                    Button(onClick = { speaker.speakArabic(harfArapcaAd[sel], h.name) }) { Text("🔊 Dinle") }
                     OutlinedButton(onClick = { sel = (sel + 1) % harfler.size }) { Text("▶", color = Color.White) }
                 }
                 Text("${sel + 1} / ${harfler.size}", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
@@ -155,7 +160,7 @@ private fun ElifBa() {
             Column(
                 Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp))
                     .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { sel = i; speaker.speak(harfler[i].name) },
+                    .clickable { sel = i; speaker.speakArabic(harfArapcaAd[i], harfler[i].name) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Text(harfler[i].ch, fontSize = 30.sp, color = if (active) Color.White else MaterialTheme.colorScheme.onSurface)
