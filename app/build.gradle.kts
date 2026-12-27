@@ -14,8 +14,8 @@ android {
         applicationId = "com.enessen.salahly"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.7.5"
+        versionCode = 27
+        versionName = "1.7.6"
     }
 
     signingConfigs {

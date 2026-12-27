@@ -27,6 +27,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     AlarmScheduler.TYPE_AT -> if (settings.notifyAt[vakit] == true) {
                         Notifications.cancel(context, Notifications.idBefore(vakit))
                         Notifications.showAt(context, vakit, date, timeText, settings.placeLabel)
+                        EzanDuasi.start(context, vakit, EzanDuasi.soundLengthMs(context))
                     }
                     AlarmScheduler.TYPE_BEFORE ->
                         Notifications.showBefore(context, vakit, timeText, minutes, settings.placeLabel)

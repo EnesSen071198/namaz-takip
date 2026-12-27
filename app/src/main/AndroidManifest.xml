@@ -283,6 +283,10 @@
         </receiver>
 
         <service
+            android:name="app.namaztakip.alarm.EzanDuasiService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <service
             android:name="app.namaztakip.media.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">

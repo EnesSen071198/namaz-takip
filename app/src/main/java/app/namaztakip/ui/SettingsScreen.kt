@@ -24,12 +24,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import kotlinx.coroutines.launch
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -433,8 +435,24 @@ private fun ExtraNotifCard() {
     var cuma by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.cumaEnabled(context)) }
     var kerahat by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.kerahatEnabled(context)) }
     var daily by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.dailyEnabled(context)) }
+    var dua by remember { mutableStateOf(app.namaztakip.alarm.EzanDuasi.enabled(context)) }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("🤲 Ezandan sonra ezan duası", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Vakit bildirimi çaldıktan sonra dua sesli okunur. Telefon sessizdeyse okunmaz.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = dua, onCheckedChange = { dua = it; app.namaztakip.alarm.EzanDuasi.setEnabled(context, it) })
+            }
+            if (dua) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { app.namaztakip.alarm.EzanDuasi.test(context) }) { Text("▶ Dinle") }
+                TextButton(onClick = {
+                    runCatching { context.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) { Text("Ses ayarları") }
+            }
+            if (dua) Text("Dua telefonun Arapça ses motoruyla okunur. Arapça ses yoksa \"Ses ayarları\"ndan Arapça'yı indir.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("🕌 Cuma hatırlatması", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
