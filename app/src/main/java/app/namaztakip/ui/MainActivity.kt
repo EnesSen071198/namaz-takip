@@ -182,7 +182,7 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
     }
 
     // Açık sekmeye tekrar basınca o sekmenin ana sayfasına dön (içerideki ekranlar kapanır).
-    var tabReset by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var tabReset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     Scaffold(
         bottomBar = {
             BottomBar(if (tab == Tab.QIBLA) Tab.EXPLORE else tab) {
