@@ -1,5 +1,7 @@
 package app.namaztakip.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -189,29 +191,70 @@ fun ElifCuzuScreen() {
                 Text("${done.size} / ${ElifCuzu.dersler.size} ders tamamlandı", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
             }
         }
+        // Ders haritası: bölüm bölüm ilerleyen yol. Biten ✓, sıradaki parlak, sonrakiler kilitli.
+        val sections = mapOf(0 to "1. Bölüm · Harekeler", 4 to "2. Bölüm · Okuma kuralları", 9 to "3. Bölüm · Kur'an'a ilk adım")
+        val shifts = listOf(0, 70, 100, 70, 0, -70, -100, -70)
         items(ElifCuzu.dersler.size) { i ->
             val d = ElifCuzu.dersler[i]
             val isDone = i in done
             val isNext = i == nextIdx
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                    .background(if (isNext) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { open = i }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (isDone) Color(0xFF2E9E6E) else MaterialTheme.colorScheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
-                ) { Text(if (isDone) "✓" else "${i + 1}", color = if (isDone) Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("${d.emoji}  ${d.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(if (isNext) "Sıradaki ders" else "${d.items.size} örnek", style = MaterialTheme.typography.bodySmall,
-                        color = if (isNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            val locked = !isDone && !isNext
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                sections[i]?.let { title ->
+                    Text(
+                        title, color = Color.White, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = if (i == 0) 4.dp else 18.dp, bottom = 14.dp).clip(RoundedCornerShape(50))
+                            .background(Brush.linearGradient(listOf(Color(0xFF2E9E6E), Color(0xFF145C3E))))
+                            .padding(horizontal = 18.dp, vertical = 8.dp),
+                    )
                 }
-                Text("›", fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val shift = shifts[i % shifts.size].dp
+                if (i > 0 && sections[i] == null) {
+                    // önceki düğümden bu düğüme küçük noktalar
+                    val prev = shifts[(i - 1) % shifts.size].dp
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        listOf(0.25f, 0.5f, 0.75f).forEach { t ->
+                            Box(
+                                Modifier.offset(x = prev + (shift - prev) * t).padding(vertical = 3.dp).size(8.dp).clip(CircleShape)
+                                    .background(if (isDone || isNext) Color(0xFF2E9E6E).copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant),
+                            )
+                        }
+                    }
+                }
+                Column(Modifier.offset(x = shift), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val size = if (isNext) 92.dp else 76.dp
+                    Box(
+                        Modifier.size(size).clip(CircleShape)
+                            .background(
+                                when {
+                                    isDone -> Brush.linearGradient(listOf(Color(0xFF3CC47C), Color(0xFF1C7A4B)))
+                                    isNext -> Brush.linearGradient(listOf(Color(0xFFF2C45A), Color(0xFFD98B1E)))
+                                    else -> Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.surfaceContainerHigh))
+                                },
+                            )
+                            .clickable {
+                                if (locked) android.widget.Toast.makeText(context, "Önce önceki dersi bitir 🔒", android.widget.Toast.LENGTH_SHORT).show()
+                                else open = i
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            when { isDone -> "✓"; locked -> "🔒"; else -> d.emoji },
+                            fontSize = if (isNext) 36.sp else 28.sp, color = Color.White, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    if (isNext) Text("BAŞLA", color = Color(0xFFD98B1E), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        "${i + 1}. ${d.title}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                        color = if (locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
+        }
+        if (done.size == ElifCuzu.dersler.size) item {
+            Text("🏆 Tebrikler! Elif cüzünü bitirdin.", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
         }
         item {
             Text(

@@ -171,9 +171,10 @@ fun DailyScreen() {
 }
 
 @Composable
-fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sections, note: String = "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.", tileSub: (app.namaztakip.content.FikihSection) -> String = { "${it.items.size} başlık" }) {
+fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sections, note: String = "Hanefî mezhebine göre özet bilgidir. Kaynak: Diyanet İşleri Başkanlığı İlmihali. Ayrıntı için din görevlisine danışabilirsiniz.", tileSub: (app.namaztakip.content.FikihSection) -> String = { "${it.items.size} başlık" }, header: (@Composable () -> Unit)? = null) {
     var open by rememberSaveable { mutableIntStateOf(PendingOpen.take(sections)) }
     Grid2 {
+        if (header != null) item(span = { GridItemSpan(2) }) { header() }
         items(sections.size) { i ->
             val s = sections[i]
             GridTile(

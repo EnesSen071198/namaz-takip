@@ -112,8 +112,8 @@ shot 3-RAMAZAN-4 2
 adb shell am force-stop $P
 adb shell am start -W -n $A --es tab SETTINGS
 sleep 4
-for k in 1 2 3 4 5; do adb shell input swipe 540 1700 540 700 300; done
-shot 3-SETTINGS-vakit 2
+tap_text "Vakit bildirimleri ve alarm"
+shot 3-SETTINGS-vakit 3
 adb shell am force-stop $P
 adb shell am start -W -n $A --es tab GUNLER
 sleep 4
@@ -153,10 +153,12 @@ shot 3-QURAN-dualar 3
 adb shell am force-stop $P
 adb shell am start -W -n $A --es tab SETTINGS
 sleep 4
-adb shell input swipe 540 1800 540 700 400
-shot 3-SETTINGS-2 2
-adb shell input swipe 540 1800 540 700 400
-shot 3-SETTINGS-3 2
+tap_text "Bildirim çubuğu"
+shot 3-SETTINGS-2 3
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+tap_text "Tema ve renkler"
+shot 3-SETTINGS-3 3
 for s in COCUK ZEKAT ORUC SAHABE TARIH KERAHAT RADYO DUVAR ZIKIR ESMA NAFILE DAILY MOSQUE QUIZ FIKIH DUALAR GUNLER PEYGAMBER HADIS; do
   adb shell am force-stop $P
   adb shell am start -W -n $A --es tab EXPLORE --es section $s

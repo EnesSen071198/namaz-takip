@@ -107,7 +107,7 @@ fun ExploreScreen(vm: MainViewModel, onQibla: () -> Unit = {}) {
                     ExploreSection.PEYGAMBER -> PeygamberScreen()
                     ExploreSection.HADIS -> HadisScreen()
                     ExploreSection.COCUK -> CocukScreen()
-                    ExploreSection.ORUC -> FikihScreen(app.namaztakip.content.Oruc.sections)
+                    ExploreSection.ORUC -> FikihScreen(app.namaztakip.content.Oruc.sections, header = { RamazanDateCard { vm.exploreSection.value = null } })
                     ExploreSection.ZEKAT -> ZekatScreen()
                     ExploreSection.KAZAORUC -> KazaOrucScreen()
                     ExploreSection.KABE -> FikihScreen(app.namaztakip.content.Kabe.sections, "Kaynak: Diyanet İslâm Ansiklopedisi, \"Kâbe\" ve \"Mescid-i Harâm\" maddeleri.")

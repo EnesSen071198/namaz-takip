@@ -45,69 +45,174 @@ import app.namaztakip.data.AppSettings
 import app.namaztakip.data.Settings
 import app.namaztakip.data.Vakit
 
+private enum class SetPage(val emoji: String, val title: String, val color: Long) {
+    KONUM("📍", "Konum", 0xFF2E9E6E),
+    GORUNUM("🎨", "Tema ve renkler", 0xFF7B5CC4),
+    SIMGE("📱", "Uygulama simgesi", 0xFF5B4BA8),
+    BILDIRIM("🔔", "Bildirim çubuğu", 0xFFD9573B),
+    VAKIT("⏰", "Vakit bildirimleri ve alarm", 0xFFC08A1E),
+    SES("🎵", "Bildirim ve alarm sesi", 0xFFC2416B),
+    SESSIZ("🤫", "Sessiz mod", 0xFF3F7CC2),
+    YEDEK("💾", "Yedekle ve geri yükle", 0xFF2E7D4F),
+    HAKKINDA("ℹ️", "Hakkında", 0xFF5C6761),
+}
+
 @Composable
 fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> Unit) {
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
+    page?.let { name ->
+        val pg = SetPage.valueOf(name)
+        androidx.activity.compose.BackHandler { page = null }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { ScreenTitle(pg.title, emoji = pg.emoji, onBack = { page = null }) }
+            when (pg) {
+                SetPage.KONUM -> item {
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Konum", style = MaterialTheme.typography.labelLarge)
+                                Text(settings.placeLabel, style = MaterialTheme.typography.titleMedium)
+                            }
+                            OutlinedButton(onClick = onLocation) { Text("Değiştir") }
+                        }
+                    }
+                }
+                SetPage.GORUNUM -> item { AppearanceCard() }
+                SetPage.SIMGE -> item { LogoCard() }
+                SetPage.BILDIRIM -> {
+                    item { PinnedCard(settings.pinned, vm::setPinned) }
+                    if (settings.pinned) item { NotifStyleCard() }
+                    item { PermissionSection() }
+                }
+                SetPage.SES -> item { SoundCard() }
+                SetPage.SESSIZ -> item {
+                    SilentCard(
+                        friday = settings.silentFriday,
+                        all = settings.silentAll,
+                        minutes = settings.silentMinutes,
+                        onFriday = { vm.setSilentFriday(it) },
+                        onAll = { vm.setSilentAll(it) },
+                        onMinutes = { vm.setSilentMinutes(it) },
+                    )
+                }
+                SetPage.VAKIT -> {
+                    item { ExtraNotifCard() }
+                    items(Vakit.entries) { v ->
+                        VakitSettingCard(
+                            vakit = v,
+                            notifyAt = settings.notifyAt[v] == true,
+                            minutesBefore = settings.minutesBefore[v] ?: 0,
+                            alarmMinutes = settings.alarmMinutes[v] ?: -1,
+                            onNotifyAt = { vm.setNotifyAt(v, it) },
+                            onMinutes = { vm.setMinutesBefore(v, it) },
+                            onAlarm = { vm.setAlarmMinutes(v, it) },
+                        )
+                    }
+                }
+                SetPage.YEDEK -> item { BackupCard() }
+                SetPage.HAKKINDA -> item {
+                    Card(shape = RoundedCornerShape(24.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Salahly $version", fontWeight = FontWeight.SemiBold)
+                            Text("Vakitler Diyanet İşleri Başkanlığı verisidir; 30 gün önceden indirilir, internet yokken de çalışır.")
+                            Text("Reklam yok, hesap yok. Tüm kayıtlarınız yalnızca bu telefonda tutulur.")
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    // Ana ayarlar sayfası: üstte özet kartı, altında gruplanmış başlıklar.
+    val activeVakit = Vakit.entries.count { settings.notifyAt[it] == true || (settings.alarmMinutes[it] ?: -1) >= 0 }
+    val subtitles = mapOf(
+        SetPage.KONUM to settings.placeLabel,
+        SetPage.GORUNUM to "Tema, vurgu rengi, açık / koyu",
+        SetPage.SIMGE to AppLogo.current(context).label,
+        SetPage.BILDIRIM to if (settings.pinned) "Açık · görünümü özelleştir" else "Kapalı",
+        SetPage.VAKIT to "$activeVakit vakitte açık · Cuma ve günün ayeti",
+        SetPage.SES to "Ezan ve uyarı sesleri",
+        SetPage.SESSIZ to when { settings.silentAll -> "Tüm vakitlerde"; settings.silentFriday -> "Cuma namazında"; else -> "Kapalı" },
+        SetPage.YEDEK to "Kayıtlarını dosyaya al, geri yükle",
+        SetPage.HAKKINDA to "Sürüm $version",
+    )
+    val groups = listOf(
+        "Genel" to listOf(SetPage.KONUM, SetPage.GORUNUM, SetPage.SIMGE),
+        "Bildirimler" to listOf(SetPage.BILDIRIM, SetPage.VAKIT, SetPage.SES, SetPage.SESSIZ),
+        "Diğer" to listOf(SetPage.YEDEK, SetPage.HAKKINDA),
+    )
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ScreenTitle("Ayarlar", subtitle = "Görünüm, ses ve bildirimler", emoji = "⚙️") }
-        item { GroupHeader("📍", "Konum", androidx.compose.ui.graphics.Color(0xFF2E9E6E)) }
+        item { ScreenTitle("Ayarlar", subtitle = "Uygulamayı kendine göre ayarla", emoji = "⚙️") }
         item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val accent = app.namaztakip.ui.theme.LocalAccent.current
+            val cs = MaterialTheme.colorScheme
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(cs.primary, androidx.compose.ui.graphics.lerp(accent, androidx.compose.ui.graphics.Color.Black, 0.35f))))
+                    .clickable { page = SetPage.KONUM.name }.padding(20.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("📍", fontSize = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp)) }
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Konum", style = MaterialTheme.typography.labelLarge)
-                        Text(settings.placeLabel, style = MaterialTheme.typography.titleMedium)
+                        Text("Konumun", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+                        Text(settings.placeLabel, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Vakitler bu konuma göre hesaplanır", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
                     }
-                    OutlinedButton(onClick = onLocation) { Text("Değiştir") }
+                    Text("Değiştir", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.2f))
+                            .clickable(onClick = onLocation).padding(horizontal = 14.dp, vertical = 8.dp))
                 }
             }
         }
-        item { GroupHeader("🎨", "Görünüm", androidx.compose.ui.graphics.Color(0xFF7B5CC4)) }
-        item { AppearanceCard() }
-        item { LogoCard() }
-        item { GroupHeader("🔔", "Ses ve bildirim", androidx.compose.ui.graphics.Color(0xFFD9573B)) }
-        item { SoundCard() }
-        item { PinnedCard(settings.pinned, vm::setPinned) }
-        if (settings.pinned) item { NotifStyleCard() }
-        item { PermissionSection() }
-        item { GroupHeader("🤫", "Sessiz mod", androidx.compose.ui.graphics.Color(0xFF3F7CC2)) }
-        item {
-            SilentCard(
-                friday = settings.silentFriday,
-                all = settings.silentAll,
-                minutes = settings.silentMinutes,
-                onFriday = { vm.setSilentFriday(it) },
-                onAll = { vm.setSilentAll(it) },
-                onMinutes = { vm.setSilentMinutes(it) },
-            )
-        }
-        item { GroupHeader("⏰", "Vakit bildirimleri ve alarm", androidx.compose.ui.graphics.Color(0xFFC08A1E)) }
-        item { ExtraNotifCard() }
-        items(Vakit.entries) { v ->
-            VakitSettingCard(
-                vakit = v,
-                notifyAt = settings.notifyAt[v] == true,
-                minutesBefore = settings.minutesBefore[v] ?: 0,
-                alarmMinutes = settings.alarmMinutes[v] ?: -1,
-                onNotifyAt = { vm.setNotifyAt(v, it) },
-                onMinutes = { vm.setMinutesBefore(v, it) },
-                onAlarm = { vm.setAlarmMinutes(v, it) },
-            )
-        }
-        item { GroupHeader("💾", "Yedekle ve geri yükle", androidx.compose.ui.graphics.Color(0xFF2E7D4F)) }
-        item { BackupCard() }
-        item { GroupHeader("ℹ️", "Hakkında", androidx.compose.ui.graphics.Color(0xFF5C6761)) }
-        item {
-            Card(shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Salahly " + androidx.compose.ui.platform.LocalContext.current.let { c -> runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "" }, fontWeight = FontWeight.SemiBold)
-                    Text("Vakitler Diyanet İşleri Başkanlığı verisidir; 30 gün önceden indirilir, internet yokken de çalışır.")
-                    Text("Reklam yok, hesap yok. Tüm kayıtlarınız yalnızca bu telefonda tutulur.")
+        groups.forEach { (title, pages) ->
+            item {
+                Text(title.uppercase(java.util.Locale.forLanguageTag("tr-TR")), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+            }
+            item {
+                androidx.compose.material3.Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column {
+                        pages.forEachIndexed { i, pg ->
+                            if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                            Row(
+                                Modifier.fillMaxWidth().clickable { page = pg.name }.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.foundation.layout.Box(
+                                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(androidx.compose.ui.graphics.Color(pg.color)),
+                                    contentAlignment = Alignment.Center,
+                                ) { Text(pg.emoji, fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)) }
+                                androidx.compose.foundation.layout.Spacer(Modifier.size(16.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(pg.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(subtitles[pg].orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
+                                Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
             }
+        }
+        item {
+            Text("Salahly $version · Reklamsız, hesapsız", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

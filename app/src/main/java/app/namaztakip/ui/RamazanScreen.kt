@@ -473,3 +473,29 @@ fun WidgetPlusButton(modifier: Modifier = Modifier, onClick: (android.content.Co
         contentAlignment = Alignment.Center,
     ) { Text("+", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
 }
+
+/** Oruç bölümünün üstünde: Ramazan'ın başlangıç ve bayram tarihleri, kalan gün. */
+@Composable
+fun RamazanDateCard(onOpen: () -> Unit = {}) {
+    val today = remember { LocalDate.now() }
+    val range = remember { RamazanTakvim.range(today) } ?: return
+    val tr = java.util.Locale.forLanguageTag("tr-TR")
+    val fmt = DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", tr)
+    val inRamadan = !today.isBefore(range.first) && today.isBefore(range.second)
+    val days = ChronoUnit.DAYS.between(range.first, range.second)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF1A1446), Color(0xFF4B2A7A), Color(0xFFB0567A)))).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("🌙 Ramazan ${range.first.year}", color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge)
+        Text(
+            if (inRamadan) "Ramazan'ın ${ChronoUnit.DAYS.between(range.first, today) + 1}. günü" else "${ChronoUnit.DAYS.between(today, range.first)} gün kaldı",
+            color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Light,
+        )
+        Text("İlk oruç: ${range.first.format(fmt)}", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+        Text("İlk teravih: ${range.first.minusDays(1).format(DateTimeFormatter.ofPattern("d MMMM EEEE", tr))} akşamı", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+        Text("Ramazan Bayramı: ${range.second.format(fmt)}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+        Text("$days gün oruç · Kaynak: Diyanet takvimi", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+    }
+}
