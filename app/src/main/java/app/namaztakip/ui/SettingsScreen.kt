@@ -107,7 +107,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
                     )
                 }
                 SetPage.VAKIT -> {
-                    item { ExtraNotifCard() }
+                    item { ExtraNotifCard(settings.placeLabel) }
                     items(Vakit.entries) { v ->
                         VakitSettingCard(
                             vakit = v,
@@ -433,7 +433,7 @@ private fun SilentCard(
 
 /** Cuma ve kerahat hatırlatmaları. */
 @Composable
-private fun ExtraNotifCard() {
+private fun ExtraNotifCard(place: String) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cuma by remember { mutableStateOf(app.namaztakip.alarm.AlarmScheduler.cumaEnabled(context)) }
@@ -450,6 +450,10 @@ private fun ExtraNotifCard() {
                 }
                 Switch(checked = duaText, onCheckedChange = { duaText = it; app.namaztakip.alarm.EzanDuasi.setTextEnabled(context, it) })
             }
+            OutlinedButton(onClick = {
+                app.namaztakip.alarm.Notifications.testAt(context, place)
+                android.widget.Toast.makeText(context, "Örnek bildirim gönderildi. Bildirim çubuğunu aşağı çek.", android.widget.Toast.LENGTH_LONG).show()
+            }) { Text("🔔 Bildirimi dene") }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("🔊 Ezan duasını sesli oku", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

@@ -56,6 +56,7 @@ object Notifications {
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(alarmTitle(v, minutes))
             .setContentText("${v.label}: $timeText")
+            .apply { if (v.isPrayer && minutes == 0 && EzanDuasi.textEnabled(context)) setStyle(duaStyle("${v.label}: $timeText")) }
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
@@ -87,19 +88,26 @@ object Notifications {
 
     fun showAt(context: Context, v: Vakit, date: String, timeText: String, place: String) {
         val title = if (v == Vakit.GUNES) "Güneş doğdu" else "${place.substringAfterLast(", ").trim().ifEmpty { place }}: ${v.prayerLabel} ezanı vakti girdi"
-        val text = if (v == Vakit.GUNES) "Sabah namazı vakti çıktı · $timeText" else "$timeText · $place"
+        val dua = v.isPrayer && EzanDuasi.textEnabled(context)
+        val text = if (v == Vakit.GUNES) "Sabah namazı vakti çıktı · $timeText" else "$timeText · $place" + (if (dua) " · 🤲 ezan duası için aşağı çek" else "")
         val builder = base(context, Sounds.vakitChannel(context), title, text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-        if (v.isPrayer && EzanDuasi.textEnabled(context)) {
-            builder.setStyle(NotificationCompat.BigTextStyle().bigText(
-                "$text\n\n🤲 Ezan duası\n${EzanDuasi.OKUNUS}\n\n${EzanDuasi.MEAL}\n(${EzanDuasi.KAYNAK})"
-            ))
-        }
+        if (dua) builder.setStyle(duaStyle("$timeText · $place"))
         if (v.isPrayer) {
             builder.addAction(0, "Kıldım ✓", prayedIntent(context, date, v, idAt(v)))
         }
         notify(context, idAt(v), builder)
+    }
+
+    private fun duaStyle(head: String) = NotificationCompat.BigTextStyle().bigText(
+        "$head\n\n🤲 Ezan duası\n${EzanDuasi.OKUNUS}\n\n${EzanDuasi.MEAL}\n(${EzanDuasi.KAYNAK})"
+    )
+
+    /** Ayarlar'daki deneme düğmesi: şimdi örnek bir vakit bildirimi gösterir. */
+    fun testAt(context: Context, place: String) {
+        val now = java.time.LocalTime.now()
+        showAt(context, Vakit.OGLE, java.time.LocalDate.now().toString(), "%02d:%02d".format(now.hour, now.minute), place)
     }
 
     fun showBefore(context: Context, v: Vakit, timeText: String, minutes: Int, place: String) {
