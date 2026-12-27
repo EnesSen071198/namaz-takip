@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,7 +76,14 @@ fun DualarScreen() {
     var open by rememberSaveable { mutableIntStateOf(-1) }
     val all = remember { NamazDualari.list + app.namaztakip.content.GunlukDualar.list }
     val n1 = NamazDualari.list.size
+    var yasin by rememberSaveable { mutableStateOf(false) }
+    if (yasin) {
+        androidx.activity.compose.BackHandler { yasin = false }
+        YasinReader { yasin = false }
+        return
+    }
     Grid {
+        item(span = { GridItemSpan(2) }) { YasinCard { yasin = true } }
         item(span = { GridItemSpan(2) }) { GroupHeader("🕌", "Namazda okunanlar (${n1})", MaterialTheme.colorScheme.primary) }
         items(n1) { i ->
             val d = all[i]

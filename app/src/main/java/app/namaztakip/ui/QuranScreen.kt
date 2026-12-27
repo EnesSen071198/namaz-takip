@@ -97,7 +97,7 @@ val QuranIcon: ImageVector = ImageVector.Builder("quran", 24.dp, 24.dp, 24f, 24f
 
 
 /** Okuyucuya ne açılacak: sûre, ayet aralığı, başlangıç ayeti, varsa elle yazılmış okunuşlu kayıt. */
-private data class ReadArgs(val surah: Int, val from: Int, val to: Int, val start: Int, val fav: Int) {
+internal data class ReadArgs(val surah: Int, val from: Int, val to: Int, val start: Int, val fav: Int) {
     fun enc() = "$surah:$from:$to:$start:$fav"
     companion object { fun dec(s: String) = s.split(":").map { it.toInt() }.let { ReadArgs(it[0], it[1], it[2], it[3], it[4]) } }
 }
@@ -207,6 +207,7 @@ fun QuranScreen() {
             }
         }
 
+        item(span = { GridItemSpan(2) }) { YasinCard { openAt(36, 1) } }
         item(span = { GridItemSpan(2) }) { GroupHeader("⭐", "Sık okunanlar · okunuşlu", MaterialTheme.colorScheme.primary) }
         items(favs.size) { i ->
             val s = favs[i]
@@ -321,7 +322,7 @@ private object ReaderPrefs {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MushafReader(args: ReadArgs, onBack: () -> Unit) {
+internal fun MushafReader(args: ReadArgs, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val quran by produceState(Mushaf.cached(), Unit) { value = Mushaf.load(context) }
@@ -526,3 +527,26 @@ private fun AyahCard(label: String, ar: String, okunus: String, meal: String, fo
         }
     }
 }
+
+/** Yâsîn-i Şerîf için öne çıkan kart (Kur'an sekmesi ve Dualar'da en üstte). */
+@Composable
+fun YasinCard(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF7A4F1F), Color(0xFF3A2410))))
+            .clickable(onClick = onClick).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("يس", color = Color(0xFFF2C45A), fontSize = 34.sp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Yâsîn-i Şerîf", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("36. sûre · 83 ayet · Arapça, okunuş, meal ve hâfız sesi", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+        }
+        Text("›", color = Color.White, fontSize = 30.sp)
+    }
+}
+
+/** Kur'an sekmesi dışından Yâsîn'i açar. */
+@Composable
+fun YasinReader(onBack: () -> Unit) = MushafReader(ReadArgs(36, 1, 0, 1, 0), onBack)
