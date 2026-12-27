@@ -135,8 +135,22 @@ object ThemeStore {
     val theme = kotlinx.coroutines.flow.MutableStateFlow(AppTheme.ZUMRUT)
     val mode = kotlinx.coroutines.flow.MutableStateFlow(ThemeMode.SYSTEM)
     val accent = kotlinx.coroutines.flow.MutableStateFlow(Accent.TEMA)
+    /** Büyük yazı modu: uygulama içi yazı ölçeği (telefonun kendi ayarının üstüne eklenir). */
+    val fontScale = kotlinx.coroutines.flow.MutableStateFlow(1f)
+    /** Sade ana ekran: ek kartları gizler. */
+    val simpleHome = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun setFontScale(c: android.content.Context, v: Float) {
+        fontScale.value = v
+        c.getSharedPreferences("theme", android.content.Context.MODE_PRIVATE).edit().putFloat("font_scale", v).apply()
+    }
+    fun setSimpleHome(c: android.content.Context, v: Boolean) {
+        simpleHome.value = v
+        c.getSharedPreferences("theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("simple_home", v).apply()
+    }
     fun load(c: android.content.Context) {
         val p = c.getSharedPreferences("theme", android.content.Context.MODE_PRIVATE)
+        fontScale.value = p.getFloat("font_scale", 1f)
+        simpleHome.value = p.getBoolean("simple_home", false)
         accent.value = Accent.entries.firstOrNull { it.name == p.getString("accent", null) } ?: Accent.TEMA
         theme.value = AppTheme.entries.firstOrNull { it.name == p.getString("theme", null) } ?: AppTheme.ZUMRUT
         mode.value = ThemeMode.entries.firstOrNull { it.name == p.getString("mode", null) } ?: ThemeMode.SYSTEM
@@ -207,11 +221,17 @@ fun SalahlyTheme(content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalHero provides t.hero, LocalAccent provides accent, LocalAccentOnDark provides onDarkAccent,
     ) {
-        MaterialTheme(
-            colorScheme = scheme,
-            typography = AppTypography,
-            content = content,
-        )
+        val fs by ThemeStore.fontScale.collectAsState()
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * fs),
+        ) {
+            MaterialTheme(
+                colorScheme = scheme,
+                typography = AppTypography,
+                content = content,
+            )
+        }
     }
 }
 

@@ -50,9 +50,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Bir okuma örneği: Arapça yazılışı ve Türkçe okunuşu. */
-data class Okuma(val ar: String, val tr: String, val audio: String? = null)
+data class Okuma(val ar: String, val tr: String, val audio: String? = null, val say: String? = null)
 
-data class ElifDers(val title: String, val emoji: String, val info: String, val items: List<Okuma>, val wide: Boolean = false)
+data class ElifDers(val title: String, val emoji: String, val info: String, val items: List<Okuma>, val wide: Boolean = false, val tip: String? = null)
+
+/** Ders haritalı bir kurs (Elif cüzü, Kur'an Öğreniyorum). */
+class Kurs(
+    val prefsName: String,
+    val prefix: String,
+    val title: String,
+    val subtitle: String,
+    val colors: List<Color>,
+    val dersler: List<ElifDers>,
+    val sections: Map<Int, String>,
+    val finishText: String,
+    val footer: String,
+) {
+    private fun prefs(c: Context) = c.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+    fun done(c: Context) = dersler.indices.filter { prefs(c).getBoolean("${prefix}_$it", false) }.toSet()
+    fun setDone(c: Context, i: Int) = prefs(c).edit().putBoolean("${prefix}_$i", true).apply()
+}
 
 /**
  * Elif cüzü: Elif-Bâ'dan sonra adım adım okumaya geçiş.
@@ -155,47 +172,54 @@ object ElifCuzu {
             ), wide = true),
     )
 
-    private fun prefs(c: Context) = c.getSharedPreferences("cocuk", Context.MODE_PRIVATE)
-    fun done(c: Context) = (0 until dersler.size).filter { prefs(c).getBoolean("elif_$it", false) }.toSet()
-    fun setDone(c: Context, i: Int) = prefs(c).edit().putBoolean("elif_$i", true).apply()
+    val kurs get() = Kurs(
+        "cocuk", "elif", "Elif Cüzü", "Harfleri öğrendin, şimdi okumaya geçiyoruz. Her gün bir ders, yavaş yavaş.",
+        listOf(Color(0xFF3F7CC2), Color(0xFF1C3F6E)), dersler,
+        mapOf(0 to "1. Bölüm · Harekeler", 4 to "2. Bölüm · Okuma kuralları", 9 to "3. Bölüm · Kur'an'a ilk adım"),
+        "🏆 Tebrikler! Elif cüzünü bitirdin.",
+        "Sesler: Kur'an'dan olan satırlar (Besmele, Fâtiha, İhlâs) hâfız Mişârî Râşid el-Afâsî'nin kaydıdır. Harf ve heceler telefonun Arapça ses motoruyla okunur (Arapça ses yoksa Türkçe). Okunuşlar yaklaşık Türkçe karşılıklardır. Doğru telaffuz için bir hocadan ya da ailenden dinleyerek tekrar etmek en iyisidir.",
+    )
 }
 
 @Composable
-fun ElifCuzuScreen() {
+fun ElifCuzuScreen() = KursScreen(ElifCuzu.kurs)
+
+@Composable
+fun KursScreen(kurs: Kurs) {
     val context = LocalContext.current
     var open by rememberSaveable { mutableIntStateOf(-1) }
-    var done by remember { mutableStateOf(ElifCuzu.done(context)) }
-    ElifCuzu.dersler.getOrNull(open)?.let { d ->
+    var done by remember { mutableStateOf(kurs.done(context)) }
+    kurs.dersler.getOrNull(open)?.let { d ->
         BackHandler { open = -1 }
         DersScreen(open, d, onFinish = {
-            ElifCuzu.setDone(context, open); done = ElifCuzu.done(context)
-            open = if (open + 1 < ElifCuzu.dersler.size) open + 1 else -1
+            kurs.setDone(context, open); done = kurs.done(context)
+            open = if (open + 1 < kurs.dersler.size) open + 1 else -1
         })
         return
     }
-    val nextIdx = ElifCuzu.dersler.indices.firstOrNull { it !in done } ?: -1
+    val nextIdx = kurs.dersler.indices.firstOrNull { it !in done } ?: -1
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF3F7CC2), Color(0xFF1C3F6E)))).padding(20.dp),
+                    .background(Brush.linearGradient(kurs.colors)).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("Elif Cüzü", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Harfleri öğrendin, şimdi okumaya geçiyoruz. Her gün bir ders, yavaş yavaş.", color = Color.White.copy(alpha = 0.9f))
+                Text(kurs.title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(kurs.subtitle, color = Color.White.copy(alpha = 0.9f))
                 LinearProgressIndicator(
-                    progress = { done.size / ElifCuzu.dersler.size.toFloat() },
+                    progress = { done.size / kurs.dersler.size.toFloat() },
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(8.dp).clip(RoundedCornerShape(50)),
                     color = Color(0xFFF2C45A), trackColor = Color.White.copy(alpha = 0.25f),
                 )
-                Text("${done.size} / ${ElifCuzu.dersler.size} ders tamamlandı", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+                Text("${done.size} / ${kurs.dersler.size} ders tamamlandı", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
             }
         }
         // Ders haritası: bölüm bölüm ilerleyen yol. Biten ✓, sıradaki parlak, sonrakiler kilitli.
-        val sections = mapOf(0 to "1. Bölüm · Harekeler", 4 to "2. Bölüm · Okuma kuralları", 9 to "3. Bölüm · Kur'an'a ilk adım")
+        val sections = kurs.sections
         val shifts = listOf(0, 70, 100, 70, 0, -70, -100, -70)
-        items(ElifCuzu.dersler.size) { i ->
-            val d = ElifCuzu.dersler[i]
+        items(kurs.dersler.size) { i ->
+            val d = kurs.dersler[i]
             val isDone = i in done
             val isNext = i == nextIdx
             val locked = !isDone && !isNext
@@ -252,13 +276,13 @@ fun ElifCuzuScreen() {
                 }
             }
         }
-        if (done.size == ElifCuzu.dersler.size) item {
-            Text("🏆 Tebrikler! Elif cüzünü bitirdin.", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+        if (done.size == kurs.dersler.size) item {
+            Text(kurs.finishText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
         }
         item {
             Text(
-                "Sesler: Kur'an'dan olan satırlar (Besmele, Fâtiha, İhlâs) hâfız Mişârî Râşid el-Afâsî'nin kaydıdır. Harf ve heceler telefonun Arapça ses motoruyla okunur (Arapça ses yoksa Türkçe). Okunuşlar yaklaşık Türkçe karşılıklardır. Doğru telaffuz için bir hocadan ya da ailenden dinleyerek tekrar etmek en iyisidir.",
+                kurs.footer,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -286,13 +310,19 @@ private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
                 Text("Önce kendin okumayı dene, sonra karta dokun: okunuşu görünür ve sesli okunur 🔊", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
             }
         }
+        d.tip?.let { tip ->
+            item(span = { GridItemSpan(cols) }) {
+                Text("⚠️ $tip", style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF2C45A).copy(alpha = 0.18f)).padding(14.dp))
+            }
+        }
         items(d.items.size, span = { GridItemSpan(1) }) { i ->
             val o = d.items[i]
             val open = i in shown
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(if (open) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { if (!open) shown = shown + i; if (o.audio != null) speaker.play(o.audio) else speaker.speakArabic(o.ar, o.tr) }
+                    .clickable { if (!open) shown = shown + i; if (o.audio != null) speaker.play(o.audio) else speaker.speakArabic(o.say ?: o.ar, o.tr) }
                     .padding(vertical = 12.dp, horizontal = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

@@ -33,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import app.namaztakip.data.Vakit
 private enum class SetPage(val emoji: String, val title: String, val color: Long) {
     KONUM("📍", "Konum", 0xFF2E9E6E),
     GORUNUM("🎨", "Tema ve renkler", 0xFF7B5CC4),
+    YAZI("🔠", "Yazı boyutu ve sade ekran", 0xFF1F6F8B),
     SIMGE("📱", "Uygulama simgesi", 0xFF5B4BA8),
     BILDIRIM("🔔", "Bildirim çubuğu", 0xFFD9573B),
     VAKIT("⏰", "Vakit bildirimleri ve alarm", 0xFFC08A1E),
@@ -86,6 +88,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
                     }
                 }
                 SetPage.GORUNUM -> item { AppearanceCard() }
+                SetPage.YAZI -> item { FontSizeCard() }
                 SetPage.SIMGE -> item { LogoCard() }
                 SetPage.BILDIRIM -> {
                     item { PinnedCard(settings.pinned, vm::setPinned) }
@@ -137,6 +140,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
     val subtitles = mapOf(
         SetPage.KONUM to settings.placeLabel,
         SetPage.GORUNUM to "Tema, vurgu rengi, açık / koyu",
+        SetPage.YAZI to "Büyük yazı, Kur'an yazısı, sade ana ekran",
         SetPage.SIMGE to AppLogo.current(context).label,
         SetPage.BILDIRIM to if (settings.pinned) "Açık · görünümü özelleştir" else "Kapalı",
         SetPage.VAKIT to "$activeVakit vakitte açık · Cuma ve günün ayeti",
@@ -146,7 +150,7 @@ fun SettingsScreen(vm: MainViewModel, settings: AppSettings, onLocation: () -> U
         SetPage.HAKKINDA to "Sürüm $version",
     )
     val groups = listOf(
-        "Genel" to listOf(SetPage.KONUM, SetPage.GORUNUM, SetPage.SIMGE),
+        "Genel" to listOf(SetPage.KONUM, SetPage.GORUNUM, SetPage.YAZI, SetPage.SIMGE),
         "Bildirimler" to listOf(SetPage.BILDIRIM, SetPage.VAKIT, SetPage.SES, SetPage.SESSIZ),
         "Diğer" to listOf(SetPage.YEDEK, SetPage.HAKKINDA),
     )
@@ -519,6 +523,48 @@ private fun BackupCard() {
                 androidx.compose.material3.OutlinedButton(onClick = { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }, Modifier.weight(1f)) { Text("Geri yükle") }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        }
+    }
+}
+
+
+/** Büyük yazı modu: uygulama yazı ölçeği, Kur'an Arapça yazı boyutu ve sade ana ekran. */
+@Composable
+private fun FontSizeCard() {
+    val context = LocalContext.current
+    val fs by app.namaztakip.ui.theme.ThemeStore.fontScale.collectAsState()
+    val simple by app.namaztakip.ui.theme.ThemeStore.simpleHome.collectAsState()
+    val ui = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+    var ar by remember { mutableStateOf(ui.getInt("ar_size", 28)) }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Yazı boyutu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Uygulamadaki bütün yazılar bu ölçüde büyür. Telefonun kendi yazı ayarının üstüne eklenir.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(1f to "Normal", 1.15f to "Büyük", 1.3f to "Daha büyük", 1.45f to "En büyük").forEach { (v, l) ->
+                    FilterChip(selected = kotlin.math.abs(fs - v) < 0.01f, onClick = { app.namaztakip.ui.theme.ThemeStore.setFontScale(context, v) }, label = { Text(l, maxLines = 1) })
+                }
+            }
+            Text("Örnek: Öğle vaktine 1 saat 12 dakika kaldı.", style = MaterialTheme.typography.bodyLarge)
+            androidx.compose.material3.HorizontalDivider()
+            Text("Kur'an yazısı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { ar = (ar - 2).coerceAtLeast(20); ui.edit().putInt("ar_size", ar).apply() }) { Text("A−") }
+                Text("$ar", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 14.dp))
+                OutlinedButton(onClick = { ar = (ar + 2).coerceAtMost(48); ui.edit().putInt("ar_size", ar).apply() }) { Text("A+") }
+            }
+            Text("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", fontSize = androidx.compose.ui.unit.TextUnit(ar.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp),
+                modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            androidx.compose.material3.HorizontalDivider()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Sade ana ekran", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Ana ekranda sadece vakitler, kıble ve kısayollar kalır. Yaşlılar için daha kolay.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = simple, onCheckedChange = { app.namaztakip.ui.theme.ThemeStore.setSimpleHome(context, it) })
+            }
         }
     }
 }

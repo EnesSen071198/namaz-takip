@@ -59,11 +59,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
+import app.namaztakip.content.FSurah
+import app.namaztakip.content.Hatim
+import app.namaztakip.content.Mushaf
+import app.namaztakip.content.QuranAudio
+import kotlinx.coroutines.launch
 import app.namaztakip.content.SureInfo
 import app.namaztakip.content.Sureler
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.json.Json
 
 /** Alt menü için açık kitap simgesi. */
 val QuranIcon: ImageVector = ImageVector.Builder("quran", 24.dp, 24.dp, 24f, 24f).apply {
@@ -80,33 +95,46 @@ val QuranIcon: ImageVector = ImageVector.Builder("quran", 24.dp, 24.dp, 24f, 24f
     }
 }.build()
 
-@Serializable private data class AyahJson(val n: Int, val ar: String, val tr: String)
-@Serializable private data class SurahJson(val no: Int, val arabic: String, val ayahs: List<AyahJson>)
 
-private var cache: Map<Int, SurahJson>? = null
-private fun load(context: Context): Map<Int, SurahJson> = cache ?: runCatching {
-    val text = context.assets.open("quran/surahs.json").bufferedReader().use { it.readText() }
-    Json { ignoreUnknownKeys = true }.decodeFromString<List<SurahJson>>(text.replace("\uFEFF", ""))
-        .map { s ->
-            // Fâtiha dışındaki surelerin ilk ayetindeki besmeleyi ayır (besmele ayrı kartta gösteriliyor).
-            if (s.no == 1) s else s.copy(ayahs = s.ayahs.map { a ->
-                val w = a.ar.split(" ")
-                if (a.n == 1 && w.size > 4 && w[0].startsWith("بِسْمِ")) a.copy(ar = w.drop(4).joinToString(" ")) else a
-            })
-        }.associateBy { it.no }
-}.getOrDefault(emptyMap()).also { if (it.isNotEmpty()) cache = it }
+/** Okuyucuya ne açılacak: sûre, ayet aralığı, başlangıç ayeti, varsa elle yazılmış okunuşlu kayıt. */
+private data class ReadArgs(val surah: Int, val from: Int, val to: Int, val start: Int, val fav: Int) {
+    fun enc() = "$surah:$from:$to:$start:$fav"
+    companion object { fun dec(s: String) = s.split(":").map { it.toInt() }.let { ReadArgs(it[0], it[1], it[2], it[3], it[4]) } }
+}
+
+private fun favOrder(i: SureInfo) = when (i.no) { 1 -> 0; 2255 -> 1; 2285 -> 2; else -> i.no + 10 }
 
 @Composable
 fun QuranScreen() {
     val context = LocalContext.current
-    val data = remember { load(context) }
-    var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    val quran by produceState(Mushaf.cached(), Unit) { value = Mushaf.load(context) }
+    var reading by rememberSaveable { mutableStateOf<String?>(null) }
+    var kurs by rememberSaveable { mutableStateOf(false) }
     var dua by rememberSaveable { mutableStateOf(-1) }
-    open?.let { no ->
-        BackHandler { open = null }
-        SureDetail(Sureler.list.first { it.no == no }, data[no]) { open = null }
+    var planDialog by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var tick by remember { mutableIntStateOf(0) }
+
+    if (kurs) {
+        BackHandler { kurs = false }
+        Column(Modifier.fillMaxSize()) {
+            ScreenTitle("Kur'an Öğreniyorum", onBack = { kurs = false })
+            Box(Modifier.weight(1f)) { KuranOgrenScreen() }
+        }
         return
     }
+    reading?.let { r ->
+        BackHandler { reading = null; tick++ }
+        MushafReader(ReadArgs.dec(r)) { reading = null; tick++ }
+        return
+    }
+    fun openFav(i: SureInfo) { reading = ReadArgs(i.surah, i.from, i.from + i.okunus.size - 1, i.from, i.no).enc() }
+    fun openAt(surah: Int, ayah: Int) {
+        val fav = Sureler.list.firstOrNull { it.no == surah && it.surah == surah }
+        reading = ReadArgs(surah, 1, 0, ayah, fav?.no ?: 0).enc()
+    }
+    val favs = remember { Sureler.list.sortedBy { favOrder(it) } }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
@@ -114,25 +142,112 @@ fun QuranScreen() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { GridItemSpan(2) }) { ScreenTitle("Kur'an-ı Kerim", subtitle = "Oku, dinle, anla", emoji = "📖") }
+        item(span = { GridItemSpan(2) }) { ScreenTitle("Kur'an-ı Kerim", subtitle = "Oku, dinle, anla, hatmet", emoji = "📖") }
+
+        // Kaldığın yer + hatim
         item(span = { GridItemSpan(2) }) {
-            Text(
-                "Sık okunan sureler: Arapça metin, Türkçe okunuş ve Diyanet meali. \"Dinle\" ile Mişârî Râşid el-Afâsî tilavetinden ayet ayet takip edebilirsin.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            tick.let { }
+            val read = Hatim.count(context)
+            val goal = Hatim.dailyGoal(context)
+            val today = Hatim.todayCount(context)
+            val lastS = Hatim.lastSurah(context)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF1B6B4F), Color(0xFF0B2E22)))).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Hatim", color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge)
+                        Text("$read / ${Mushaf.PAGES} sayfa", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Light)
+                    }
+                    Text("%${read * 100 / Mushaf.PAGES}", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+                LinearProgressIndicator(
+                    progress = { read / Mushaf.PAGES.toFloat() },
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+                    color = Color(0xFFF2C45A), trackColor = Color.White.copy(alpha = 0.2f),
+                )
+                Text(
+                    when {
+                        goal > 0 -> "Hedef: ${Hatim.targetDays(context)} günde hatim · Bugün $today / $goal sayfa"
+                        else -> "Plan yapmak için \"Hatim planı\"na dokun. Okuduğun her sayfanın sonunda \"Okudum\" de."
+                    } + (if (Hatim.completed(context) > 0) " · ${Hatim.completed(context)} hatim tamamlandı" else ""),
+                    color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        if (quran == null) return@Button
+                        if (lastS > 0) openAt(lastS, Hatim.lastAyah(context))
+                        else Mushaf.firstAyahOfPage(Hatim.firstUnread(context))?.let { (s, a) -> openAt(s, a) }
+                    }, modifier = Modifier.weight(1f)) {
+                        Text(if (lastS > 0) "Devam: ${Mushaf.name(lastS)} ${Hatim.lastAyah(context)}" else "Okumaya başla", maxLines = 1)
+                    }
+                    OutlinedButton(onClick = { planDialog = true }) { Text("Hatim planı", color = Color.White) }
+                }
+            }
         }
-        items(Sureler.list.size) { i ->
-            val s = Sureler.list[i]
-            val ayahCount = s.okunus.size
+
+        // Kur'an Öğreniyorum
+        item(span = { GridItemSpan(2) }) {
+            val done = remember(tick) { KuranOgren.kurs.done(context).size }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF2E5E8C), Color(0xFF6B3FA0))))
+                    .clickable { kurs = true }.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("🎓", fontSize = 34.sp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Kur'an Öğreniyorum", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Harflerden tecvide 25 ders · $done / ${KuranOgren.dersler.size} tamamlandı", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                }
+                Text("›", color = Color.White, fontSize = 30.sp)
+            }
+        }
+
+        item(span = { GridItemSpan(2) }) { GroupHeader("⭐", "Sık okunanlar · okunuşlu", MaterialTheme.colorScheme.primary) }
+        items(favs.size) { i ->
+            val s = favs[i]
             GridTile(
                 title = s.name,
-                subtitle = "${s.meaning} · $ayahCount ayet",
+                subtitle = "${s.meaning} · ${s.okunus.size} ayet",
                 colors = TilePalette.of(i),
-                height = 140.dp,
-                badge = s.no.toString(),
-                top = { Text(data[s.no]?.arabic?.removePrefix("سُورَةُ ")?.trim() ?: "", color = Color.White, fontSize = 22.sp) },
-            ) { open = s.no }
+                height = 130.dp,
+                badge = if (s.surah == s.no) s.no.toString() else null,
+                top = { Text(if (s.surah == s.no) (quran?.surahs?.getOrNull(s.no - 1)?.ar?.removePrefix("سُورَةُ ")?.trim() ?: "") else "۝", color = Color.White, fontSize = 22.sp) },
+            ) { openFav(s) }
         }
+
+        item(span = { GridItemSpan(2) }) { GroupHeader("📚", "Cüzler", MaterialTheme.colorScheme.primary) }
+        item(span = { GridItemSpan(2) }) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..30).forEach { j ->
+                    Box(
+                        Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable { Mushaf.firstAyahOfJuz(j)?.let { (s, a) -> openAt(s, a) } },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("$j", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            Text("cüz", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+
+        item(span = { GridItemSpan(2) }) { GroupHeader("🕋", "Bütün sûreler (114)", MaterialTheme.colorScheme.primary) }
+        item(span = { GridItemSpan(2) }) {
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Sûre ara: Yâsîn, Mülk, 36...") }, singleLine = true, shape = RoundedCornerShape(16.dp))
+        }
+        val all = quran?.surahs.orEmpty().filter { s ->
+            query.isBlank() || Mushaf.name(s.no).contains(query.trim(), ignoreCase = true) || s.no.toString() == query.trim()
+        }
+        if (quran == null) item(span = { GridItemSpan(2) }) { Text("Yükleniyor...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(all.size, span = { GridItemSpan(2) }) { i -> SurahRow(all[i]) { openAt(all[i].no, 1) } }
+
         item(span = { GridItemSpan(2) }) {
             GroupHeader("🤲", "Kur'an'daki dualar (${app.namaztakip.content.KuranDualari.list.size})", MaterialTheme.colorScheme.primary)
         }
@@ -140,49 +255,148 @@ fun QuranScreen() {
             val d = app.namaztakip.content.KuranDualari.list[i]
             GridTile(d.title, d.where.substringBefore(" ·"), TilePalette.of(i + 5), height = 130.dp, top = { TileEmoji(d.emoji) }) { dua = i }
         }
+        item(span = { GridItemSpan(2) }) {
+            Text(
+                "Arapça metin: Tanzil Projesi (Osmanî hat). Meal: ${quran?.meal?.title?.let { "Rowwad Tercüme Merkezi" } ?: "Rowwad Tercüme Merkezi"}, QuranEnc.com, sürüm ${quran?.meal?.version ?: "-"}; değiştirilmeden kullanılmıştır. Tilavet: Mişârî Râşid el-Afâsî. Sık okunan sûrelerin sesi uygulamadadır; diğerleri ilk dinlemede internetten indirilip telefona kaydedilir.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     app.namaztakip.content.KuranDualari.list.getOrNull(dua)?.let { d -> DuaSheet(d) { dua = -1 } }
+    if (planDialog) HatimPlanDialog(onDismiss = { planDialog = false; tick++ })
+}
+
+@Composable
+private fun SurahRow(s: FSurah, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+            Text("${s.no}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(Mushaf.name(s.no), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("${if (s.type == "Meccan") "Mekkî" else "Medenî"} · ${s.ayahs.size} ayet · sayfa ${s.ayahs.first().p}",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(s.ar.removePrefix("سُورَةُ ").trim(), fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun HatimPlanDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var sel by remember { mutableIntStateOf(Hatim.targetDays(context).takeIf { it > 0 } ?: 30) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Hatim planı") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Kaç günde hatmetmek istersin? Her gün okuman gereken sayfa sayısını hesaplarım.")
+                listOf(30, 60, 90, 180, 365).chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { d -> FilterChip(selected = sel == d, onClick = { sel = d }, label = { Text("$d gün") }) }
+                    }
+                }
+                val left = Mushaf.PAGES - Hatim.count(context)
+                Text("Kalan $left sayfa → günde yaklaşık ${(left + sel - 1) / sel} sayfa", fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { Hatim.reset(context); onDismiss() }) { Text("Hatmi sıfırla, baştan başla") }
+            }
+        },
+        confirmButton = { Button(onClick = { Hatim.setTarget(context, sel); onDismiss() }) { Text("Kaydet") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+    )
 }
 
 private enum class View(val label: String) { ALL("Hepsi"), AR("Arapça"), OKUNUS("Okunuş"), MEAL("Meal") }
 
+private object ReaderPrefs {
+    private fun p(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE)
+    fun arSize(c: Context) = p(c).getInt("ar_size", 28)
+    fun setArSize(c: Context, v: Int) = p(c).edit().putInt("ar_size", v.coerceIn(20, 48)).apply()
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SureDetail(info: SureInfo, data: SurahJson?, onBack: () -> Unit) {
+private fun MushafReader(args: ReadArgs, onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val quran by produceState(Mushaf.cached(), Unit) { value = Mushaf.load(context) }
+    val surah = quran?.surahs?.getOrNull(args.surah - 1)
+    val fav = Sureler.list.firstOrNull { it.no == args.fav }
+    val to = if (args.to <= 0) surah?.ayahs?.size ?: 0 else args.to
+    val ayahs = surah?.ayahs?.filter { it.n in args.from..to }.orEmpty()
+    val title = fav?.name ?: Mushaf.name(args.surah)
     var view by rememberSaveable { mutableStateOf(View.ALL) }
+    var arSize by remember { mutableIntStateOf(ReaderPrefs.arSize(context)) }
     var playing by remember { mutableStateOf(false) }
-    // -1: besmele, 0..n-1: ayet indeksi
+    var loadingAudio by remember { mutableStateOf(false) }
     var current by remember { mutableIntStateOf(Int.MIN_VALUE) }
     var repeat by remember { mutableStateOf(false) }
+    var pagesTick by remember { mutableIntStateOf(0) }
     val player = remember { arrayOfNulls<MediaPlayer>(1) }
     val listState = rememberLazyListState()
-    val count = info.okunus.size
-    val withBesmele = info.no != 1 && info.no != 9
+    val withBesmele = args.from == 1 && args.surah != 1 && args.surah != 9
+    val headerItems = 2 + (if (withBesmele) 1 else 0)
+    val playSession = remember { intArrayOf(0) }
 
-    fun stop() { player[0]?.release(); player[0] = null; playing = false; current = Int.MIN_VALUE }
+    fun okunusOf(i: Int, a: app.namaztakip.content.FAyah) = fav?.okunus?.getOrNull(i) ?: Mushaf.okunus(a.ok)
+
+    fun stop() { playSession[0]++; player[0]?.release(); player[0] = null; playing = false; loadingAudio = false; current = Int.MIN_VALUE }
     fun play(idx: Int) {
         player[0]?.release(); player[0] = null
-        if (idx >= count) { if (repeat) play(if (withBesmele) -1 else 0) else stop(); return }
-        val file = if (idx == -1) "quran/audio/1_1.mp3" else "quran/audio/${info.no}_${idx + 1}.mp3"
-        val mp = runCatching {
-            MediaPlayer().apply {
-                context.assets.openFd(file).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-                setOnCompletionListener { play(idx + 1) }
-                prepare(); start()
+        if (idx >= ayahs.size) { if (repeat) play(if (withBesmele) -1 else 0) else stop(); return }
+        val session = ++playSession[0]
+        current = idx; playing = true
+        val a = if (idx >= 0) ayahs[idx] else null
+        val asset = if (idx == -1) "quran/audio/1_1.mp3" else QuranAudio.asset(context, args.surah, a!!.n)
+        fun start(mp: MediaPlayer?) {
+            if (session != playSession[0]) { mp?.release(); return }
+            if (mp == null) {
+                android.widget.Toast.makeText(context, "Ses indirilemedi. İnternet bağlantını kontrol et.", android.widget.Toast.LENGTH_SHORT).show()
+                stop(); return
             }
-        }.getOrNull()
-        if (mp == null) { stop(); return }
-        player[0] = mp; current = idx; playing = true
+            mp.setOnCompletionListener { play(idx + 1) }
+            mp.start(); player[0] = mp
+            Hatim.saveLast(context, args.surah, a?.n ?: args.from)
+            // sıradakini önceden indir
+            ayahs.getOrNull(idx + 1)?.let { nx -> if (QuranAudio.asset(context, args.surah, nx.n) == null) scope.launch { QuranAudio.download(context, nx.g) } }
+        }
+        if (asset != null) {
+            start(runCatching { MediaPlayer().apply { context.assets.openFd(asset).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }; prepare() } }.getOrNull())
+        } else {
+            loadingAudio = true
+            scope.launch {
+                val f = QuranAudio.download(context, a!!.g)
+                loadingAudio = false
+                start(f?.let { runCatching { MediaPlayer().apply { setDataSource(it.absolutePath); prepare() } }.getOrNull() })
+            }
+        }
     }
-    DisposableEffect(Unit) { onDispose { player[0]?.release(); player[0] = null } }
-    LaunchedEffect(current) {
-        if (current >= -1) listState.animateScrollToItem((current + 2).coerceAtLeast(0))
+    DisposableEffect(Unit) {
+        onDispose {
+            playSession[0]++; player[0]?.release(); player[0] = null
+            val first = listState.firstVisibleItemIndex - headerItems
+            ayahs.getOrNull(first.coerceAtLeast(0))?.let { Hatim.saveLast(context, args.surah, it.n) }
+        }
+    }
+    LaunchedEffect(current) { if (current >= -1) listState.animateScrollToItem((current + headerItems).coerceAtLeast(0)) }
+    LaunchedEffect(ayahs.size) {
+        if (ayahs.isNotEmpty() && args.start > args.from) {
+            val i = ayahs.indexOfFirst { it.n == args.start }
+            if (i >= 0) listState.scrollToItem(i + headerItems)
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { stop(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri") }
-            Text("${info.name} Suresi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+            TextButton(onClick = { arSize -= 2; ReaderPrefs.setArSize(context, arSize); arSize = ReaderPrefs.arSize(context) }) { Text("A−") }
+            TextButton(onClick = { arSize += 2; ReaderPrefs.setArSize(context, arSize); arSize = ReaderPrefs.arSize(context) }) { Text("A+", fontWeight = FontWeight.Bold) }
         }
         LazyColumn(
             state = listState,
@@ -196,9 +410,12 @@ private fun SureDetail(info: SureInfo, data: SurahJson?, onBack: () -> Unit) {
                         .background(Brush.linearGradient(listOf(Color(0xFF1B6B4F), Color(0xFF0B2E22)))).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(data?.arabic ?: "", color = Color.White, fontSize = 30.sp)
-                    Text("${info.name} · ${info.meaning}", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("${info.no}. sure · $count ayet", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+                    Text(surah?.ar ?: "", color = Color.White, fontSize = 30.sp)
+                    Text(if (fav != null) "${fav.name} · ${fav.meaning}" else "${Mushaf.name(args.surah)} Sûresi", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${args.surah}. sûre · ${if (surah?.type == "Meccan") "Mekkî" else "Medenî"} · ${ayahs.size} ayet" + (ayahs.firstOrNull()?.let { " · sayfa ${it.p}, ${it.j}. cüz" } ?: ""),
+                        color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
             item {
@@ -207,20 +424,26 @@ private fun SureDetail(info: SureInfo, data: SurahJson?, onBack: () -> Unit) {
                 }
             }
             if (withBesmele) item {
-                AyahCard(-1, "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", Sureler.BESMELE, "Rahmân ve Rahîm olan Allah'ın adıyla.", view, current == -1) { play(-1) }
+                AyahCard("B", "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", Sureler.BESMELE, "Rahmân ve Rahîm olan Allah'ın adıyla.", null, view, arSize, current == -1) { play(-1) }
             }
-            itemsIndexed(info.okunus) { i, ok ->
-                val a = data?.ayahs?.getOrNull(i)
-                AyahCard(i, a?.ar ?: "", ok, a?.tr ?: "", view, current == i) { play(i) }
+            itemsIndexed(ayahs) { i, a ->
+                pagesTick.let { }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AyahCard("${a.n}", a.ar, okunusOf(i, a), a.tr, a.fn, view, arSize, current == i) { play(i) }
+                    val next = ayahs.getOrNull(i + 1) ?: surah?.ayahs?.getOrNull(a.n) ?: quran?.surahs?.getOrNull(args.surah)?.ayahs?.firstOrNull()
+                    if (next == null || next.p != a.p) PageEnd(a.p) { pagesTick++ }
+                }
+            }
+            if (args.to <= 0 && args.surah < 114) item {
+                OutlinedButton(onClick = { stop(); onBack() }, modifier = Modifier.fillMaxWidth()) { Text("Sûre bitti · listeye dön") }
             }
             item {
                 Text(
-                    "Arapça metin ve meal: Diyanet İşleri Başkanlığı meali (alquran.cloud). Okunuş yaklaşık Türkçe telaffuzdur; doğru okuyuş için bir hocadan öğrenmen tavsiye edilir.",
+                    "Meal: Rowwad Tercüme Merkezi (QuranEnc.com), değiştirilmeden. Okunuş yaklaşık Türkçe telaffuzdur; doğru okuyuş için bir hocadan öğrenmen tavsiye edilir.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        // Dinle çubuğu
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 6.dp) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -233,12 +456,12 @@ private fun SureDetail(info: SureInfo, data: SurahJson?, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (playing) "Dinleniyor" else "Dinle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(if (loadingAudio) "Ses indiriliyor..." else if (playing) "Dinleniyor" else "Dinle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         when {
                             !playing -> "Mişârî Râşid el-Afâsî · bir ayete dokunarak oradan başlat"
                             current == -1 -> "Besmele"
-                            else -> "${current + 1}. ayet / $count"
+                            else -> "${ayahs.getOrNull(current)?.n ?: ""}. ayet"
                         },
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -250,8 +473,26 @@ private fun SureDetail(info: SureInfo, data: SurahJson?, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AyahCard(index: Int, ar: String, okunus: String, meal: String, view: View, active: Boolean, onClick: () -> Unit) {
+private fun PageEnd(page: Int, onChange: () -> Unit) {
+    val context = LocalContext.current
+    var read by remember(page) { mutableStateOf(Hatim.isRead(context, page)) }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("📄 Sayfa $page sonu", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        FilterChip(selected = read, onClick = {
+            read = !read; Hatim.markPage(context, page, read); onChange()
+            if (read) android.widget.Toast.makeText(context, "Sayfa $page okundu · bugün ${Hatim.todayCount(context)} sayfa", android.widget.Toast.LENGTH_SHORT).show()
+        }, label = { Text(if (read) "✓ Okudum" else "Okudum") })
+    }
+}
+
+@Composable
+private fun AyahCard(label: String, ar: String, okunus: String, meal: String, footnote: String?, view: View, arSize: Int, active: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
+    var showFn by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(shape)
             .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
@@ -260,28 +501,28 @@ private fun AyahCard(index: Int, ar: String, okunus: String, meal: String, view:
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(if (index < 0) "B" else "${index + 1}", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                Text(label, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.weight(1f))
             if (active) Text("▶ okunuyor", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
         if (ar.isNotEmpty() && (view == View.ALL || view == View.AR)) {
             Text(
-                ar, fontSize = 28.sp, lineHeight = 52.sp, textAlign = TextAlign.End,
+                ar, fontSize = arSize.sp, lineHeight = (arSize * 1.85f).sp, textAlign = TextAlign.End,
                 style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Rtl),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (view == View.ALL || view == View.OKUNUS) {
+        if (okunus.isNotEmpty() && (view == View.ALL || view == View.OKUNUS)) {
             Text(okunus, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
         }
         if (meal.isNotEmpty() && (view == View.ALL || view == View.MEAL)) {
             Text(meal, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+            if (!footnote.isNullOrBlank()) {
+                Text(if (showFn) footnote else "Dipnotu göster", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { showFn = !showFn })
+            }
         }
     }
 }
-

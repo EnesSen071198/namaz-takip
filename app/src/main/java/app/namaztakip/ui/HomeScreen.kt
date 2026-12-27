@@ -101,6 +101,7 @@ fun HomeScreen(
     val prev = Repository.previousTime(days, now)
     val current = today?.let { Repository.currentVakit(it, now) }
 
+    val simpleHome by app.namaztakip.ui.theme.ThemeStore.simpleHome.collectAsState()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Hero(
@@ -195,6 +196,13 @@ fun HomeScreen(
             card { NowCard(day, days.firstOrNull { it.date > day.date }, now) { onNavigate(Tab.EXPLORE, ExploreSection.NAFILE) } }
         }
         card { QiblaAndDayRow(onQibla = { onNavigate(Tab.QIBLA, null) }, onDays = { onNavigate(Tab.GUNLER, null) }) }
+        if (simpleHome) {
+            card {
+                Text("Sade ana ekran açık. Diğer kartları görmek için Ayarlar › Yazı boyutu ve sade ekran.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            return@LazyColumn
+        }
         card { SectionHeader("Günün ayeti, hadisi ve duası", trailing = "Tümü ›", onTrailing = { onNavigate(Tab.EXPLORE, ExploreSection.DAILY) }) }
         card { DailyCard() }
         card { WeekCard(history, streak) { onNavigate(Tab.TRACK, null) } }
