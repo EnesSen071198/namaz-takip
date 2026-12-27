@@ -119,6 +119,13 @@ object Hatim {
             }
         }
     }
+    /** Cüzde kalınan sayfa (0 = başlanmadı). */
+    fun juzPage(c: Context, j: Int) = p(c).getInt("juz_$j", 0)
+    /** Cüzde [from]..[page] arası okundu, sonrası okunmadı sayılır. */
+    fun setJuzPage(c: Context, j: Int, from: Int, to: Int, page: Int) {
+        p(c).edit().putInt("juz_$j", page).apply()
+        for (pg in from..to) markPage(c, pg, pg <= page)
+    }
     fun surahDate(c: Context, no: Int): String? = p(c).getString("surah_date_$no", null)
 
     fun firstUnread(c: Context): Int = readPages(c).indexOfFirst { !it }.let { if (it < 0) 1 else it + 1 }

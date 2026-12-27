@@ -116,6 +116,7 @@ fun QuranScreen() {
     var tick by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var section by rememberSaveable { mutableIntStateOf(0) }
+    var juzDlg by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
 
     if (kurs) {
         BackHandler { kurs = false }
@@ -233,7 +234,7 @@ fun QuranScreen() {
         if (section == 2) {
             val pagesRead = tick.let { Hatim.readPages(context) }
             item(span = { GridItemSpan(2) }) {
-                Text("Cüze dokun, ilk ayetinden okumaya başla. Sayfa sonlarında \"Okudum\" dedikçe ilerleme dolar.",
+                Text("Cüze dokun: kaldığın sayfayı yaz ya da okumaya devam et. Okuyucuda sayfa sonlarında \"Okudum\" dedikçe de ilerleme dolar.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (quran == null) item(span = { GridItemSpan(2) }) { Text("Yükleniyor...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -249,7 +250,7 @@ fun QuranScreen() {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                         .background(if (done == total) Color(0xFF2E7D32).copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceContainer)
-                        .clickable { Mushaf.firstAyahOfJuz(j)?.let { (s, a) -> openAt(s, a) } }.padding(14.dp),
+                        .clickable { juzDlg = Triple(j, p1, p2) }.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -259,7 +260,9 @@ fun QuranScreen() {
                     Text(first?.let { "${Mushaf.name(it.first)} ${it.second.n}" } ?: "", style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     Text("Sayfa $p1–$p2", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)))
-                    Text("$done / $total sayfa", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val at = Hatim.juzPage(context, j)
+                    Text(if (done == total) "Bitti · $total sayfa" else if (at in p1..p2) "Kaldığın: sayfa $at · $done/$total" else "$done / $total sayfa",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -311,6 +314,11 @@ fun QuranScreen() {
     }
     app.namaztakip.content.KuranDualari.list.getOrNull(dua)?.let { d -> DuaSheet(d) { dua = -1 } }
     if (planDialog) HatimPlanDialog(onDismiss = { planDialog = false; tick++ })
+    juzDlg?.let { (j, p1, p2) ->
+        JuzDialog(j, p1, p2,
+            onRead = { page -> juzDlg = null; Mushaf.firstAyahOfPage(page)?.let { (s, a) -> openAt(s, a) } },
+            onDismiss = { juzDlg = null; tick++ })
+    }
 }
 
 @Composable
@@ -622,4 +630,48 @@ fun YasinReader(onBack: () -> Unit) = MushafReader(ReadArgs(36, 1, 0, 1, 0), onB
 internal fun searchKey(s: String): String {
     val m = mapOf('â' to 'a', 'î' to 'i', 'û' to 'u', 'ı' to 'i', 'ü' to 'u', 'ö' to 'o', 'ş' to 's', 'ç' to 'c', 'ğ' to 'g', 'İ' to 'i', 'Â' to 'a', 'Î' to 'i', 'Û' to 'u')
     return s.lowercase(java.util.Locale.forLanguageTag("tr")).map { m[it] ?: it }.filter { it.isLetterOrDigit() }.joinToString("")
+}
+
+@Composable
+private fun JuzDialog(j: Int, p1: Int, p2: Int, onRead: (Int) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val saved = Hatim.juzPage(context, j)
+    var text by remember { mutableStateOf(if (saved in p1..p2) saved.toString() else "") }
+    val page = text.toIntOrNull()
+    val valid = page != null && page in p1..p2
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("$j. Cüz · sayfa $p1–$p2") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Hangi sayfaya kadar okudun? Yazdığın sayfa ve öncesi okundu sayılır, hatim ilerlemen de buna göre güncellenir.",
+                    style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    text, { v -> text = v.filter { it.isDigit() }.take(3) },
+                    label = { Text("Kaldığım sayfa ($p1–$p2)") }, singleLine = true,
+                    isError = text.isNotEmpty() && !valid,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (valid) Text("${page!! - p1 + 1} / ${p2 - p1 + 1} sayfa okunmuş olacak", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { Hatim.setJuzPage(context, j, p1, p2, p2); onDismiss() }) { Text("✓ Cüzü bitirdim") }
+                    TextButton(onClick = { Hatim.setJuzPage(context, j, p1, p2, 0); onDismiss() }) { Text("Sıfırla") }
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = valid, onClick = {
+                Hatim.setJuzPage(context, j, p1, p2, page!!)
+                android.widget.Toast.makeText(context, "$j. cüz: sayfa $page kaydedildi", android.widget.Toast.LENGTH_SHORT).show()
+                onDismiss()
+            }) { Text("Kaydet") }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                val start = if (saved in p1 until p2) saved + 1 else if (saved == p2) p1 else p1
+                onRead(start)
+            }) { Text(if (saved in p1 until p2) "Devam et (s. ${saved + 1})" else "Okumaya başla") }
+        },
+    )
 }
