@@ -425,9 +425,11 @@ internal fun MushafReader(args: ReadArgs, onBack: () -> Unit) {
         } else {
             loadingAudio = true
             scope.launch {
-                val f = QuranAudio.download(context, a!!.g)
+                fun prep(f: java.io.File?) = f?.let { runCatching { MediaPlayer().apply { setDataSource(it.absolutePath); prepare() } }.getOrNull() }
+                var mp = prep(QuranAudio.download(context, a!!.g))
+                if (mp == null) { QuranAudio.cachedFile(context, a.g)?.delete(); mp = prep(QuranAudio.download(context, a.g)) }
                 loadingAudio = false
-                start(f?.let { runCatching { MediaPlayer().apply { setDataSource(it.absolutePath); prepare() } }.getOrNull() })
+                start(mp)
             }
         }
     }

@@ -2,6 +2,7 @@ package app.namaztakip.content
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -164,7 +165,17 @@ object QuranAudio {
     fun cachedFile(c: Context, g: Int) = File(dir(c), "$g.mp3").takeIf { it.exists() && it.length() > 1000 }
 
     /** Ayetin sesini indirir; ilk kaynak açılmazsa ikinci kaynağı (EveryAyah, aynı kıraat) dener. */
-    suspend fun download(c: Context, g: Int): File? = withContext(Dispatchers.IO) {
+    private val locks = java.util.concurrent.ConcurrentHashMap<Int, kotlinx.coroutines.sync.Mutex>()
+
+    /**
+     * Aynı ayet aynı anda iki kez indirilmez: önceden indirme sürerken oynatıcı da aynı ayeti isterse
+     * (Kâria gibi kısa ayetlerde olur) ikisi aynı geçici dosyaya yazıp sesi bozuyordu. Artık ikinci istek birincinin bitmesini bekler.
+     */
+    suspend fun download(c: Context, g: Int): File? = locks.getOrPut(g) { kotlinx.coroutines.sync.Mutex() }.let { m ->
+        m.withLock { downloadLocked(c, g) }
+    }
+
+    private suspend fun downloadLocked(c: Context, g: Int): File? = withContext(Dispatchers.IO) {
         cachedFile(c, g)?.let { return@withContext it }
         val f = File(dir(c), "$g.mp3")
         val (s, n) = Mushaf.cached()?.surahs?.firstNotNullOfOrNull { su -> su.ayahs.firstOrNull { it.g == g }?.let { su.no to it.n } } ?: (0 to 0)
