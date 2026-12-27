@@ -1,10 +1,9 @@
 name: Screenshots
 
 # Uygulamayı emülatörde çalıştırıp ekran görüntülerini "screenshots" dalına koyar.
+# Dakika harcamasın diye yalnızca elle başlatılır (Actions > Screenshots > Run workflow).
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: write
