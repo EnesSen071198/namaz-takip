@@ -73,8 +73,10 @@ private fun ShareButton(text: String) {
 
 @Composable
 fun DualarScreen() {
-    var open by rememberSaveable { mutableIntStateOf(-1) }
     val all = remember { NamazDualari.list + app.namaztakip.content.GunlukDualar.list }
+    var open by rememberSaveable {
+        mutableIntStateOf(PendingOpen.title?.let { t -> all.indexOfFirst { it.title == t }.also { if (it >= 0) PendingOpen.title = null } } ?: -1)
+    }
     val n1 = NamazDualari.list.size
     var yasin by rememberSaveable { mutableStateOf(false) }
     if (yasin) {
