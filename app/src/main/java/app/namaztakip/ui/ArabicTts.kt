@@ -20,7 +20,7 @@ import java.util.Locale
 class ArabicSpeaker(private val context: Context) {
     private var ready = false
     private var player: MediaPlayer? = null
-    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status -> onInit(status) }
+    private val tts: TextToSpeech = app.namaztakip.alarm.EzanDuasi.newTts(context.applicationContext) { status -> onInit(status) }
 
     private fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
@@ -37,9 +37,7 @@ class ArabicSpeaker(private val context: Context) {
             Toast.makeText(context, "Ses motoru hazırlanıyor, bir saniye sonra tekrar dokun", Toast.LENGTH_SHORT).show()
             return
         }
-        val ok = listOf("ar-SA", "ar", "ar-EG").any { tag ->
-            runCatching { tts.setLanguage(Locale.forLanguageTag(tag)) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE
-        }
+        val ok = app.namaztakip.alarm.EzanDuasi.applyArabic(context, tts)
         if (!ok) {
             if (!warned) {
                 // İlk seferde telefonun ses paketi indirme ekranını aç: Arapça'yı seçip indirmesi yeterli.

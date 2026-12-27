@@ -42,6 +42,51 @@ object EzanDuasi {
     fun textEnabled(c: Context) = prefs(c).getBoolean("ezan_duasi_metin", true)
     fun setTextEnabled(c: Context, on: Boolean) = prefs(c).edit().putBoolean("ezan_duasi_metin", on).apply()
 
+    // ---- Arapça ses seçimi ----
+    const val GOOGLE_TTS = "com.google.android.tts"
+    /** Google ses motoru kuruluysa onu kullan (Samsung motorunda Arapça ses çoğu zaman yok). */
+    fun engine(c: Context): String? = runCatching { c.packageManager.getPackageInfo(GOOGLE_TTS, 0); GOOGLE_TTS }.getOrNull()
+    fun newTts(c: Context, onInit: (Int) -> Unit): TextToSpeech = TextToSpeech(c.applicationContext, { onInit(it) }, engine(c))
+    fun voiceName(c: Context): String? = prefs(c).getString("ar_voice", null)
+    fun setVoiceName(c: Context, name: String) = prefs(c).edit().putString("ar_voice", name).apply()
+
+    fun arVoices(t: TextToSpeech): List<android.speech.tts.Voice> =
+        runCatching { t.voices.orEmpty().filter { it.locale.language == "ar" } }.getOrDefault(emptyList())
+            .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.name }))
+
+    /** Google Arapça sesleri: arc ve arz kadın, ard ve are erkek. */
+    fun isMale(v: android.speech.tts.Voice): Boolean? {
+        val n = v.name.lowercase()
+        return when {
+            "ard" in n || "are" in n || ("male" in n && "female" !in n) -> true
+            "arc" in n || "arz" in n || "female" in n -> false
+            else -> null
+        }
+    }
+    fun voiceLabel(v: android.speech.tts.Voice, i: Int): String {
+        val n = v.name.lowercase()
+        val base = when {
+            "ard" in n -> "Erkek sesi 1"; "are" in n -> "Erkek sesi 2"
+            "arc" in n -> "Kadın sesi 1"; "arz" in n -> "Kadın sesi 2"
+            else -> "Ses ${i + 1}"
+        }
+        return base + if (v.isNetworkConnectionRequired) " (internetle)" else ""
+    }
+
+    /** Arapçayı açar ve seçili sesi (seçilmediyse ilk erkek sesi) kurar. Arapça yoksa false. */
+    fun applyArabic(c: Context, t: TextToSpeech): Boolean {
+        val ar = listOf("ar-SA", "ar", "ar-EG").any { tag ->
+            runCatching { t.setLanguage(Locale.forLanguageTag(tag)) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE
+        }
+        if (!ar) return false
+        val vs = arVoices(t)
+        val want = voiceName(c)?.let { n -> vs.firstOrNull { it.name == n } }
+            ?: vs.firstOrNull { isMale(it) == true && !it.isNetworkConnectionRequired }
+            ?: vs.firstOrNull { isMale(it) == true }
+        if (want != null) runCatching { t.voice = want }
+        return true
+    }
+
     /** Seçili bildirim sesinin süresi (ms); ezan bitince dua başlasın diye. */
     fun soundLengthMs(c: Context): Long {
         val uri = Sounds.uriFor(c, Sounds.selected(c)) ?: return 1500
@@ -107,15 +152,13 @@ class EzanDuasiService : Service() {
     }
 
     private fun speak() {
-        tts = TextToSpeech(applicationContext) { status -> onTtsInit(status) }
+        tts = EzanDuasi.newTts(applicationContext) { status -> onTtsInit(status) }
     }
 
     private fun onTtsInit(status: Int) {
         val t = tts ?: return
         if (status != TextToSpeech.SUCCESS) { finish(); return }
-        val ar = listOf("ar-SA", "ar", "ar-EG").any { tag ->
-            runCatching { t.setLanguage(Locale.forLanguageTag(tag)) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE
-        }
+        val ar = EzanDuasi.applyArabic(applicationContext, t)
         if (!ar) runCatching { t.setLanguage(Locale.forLanguageTag("tr-TR")) }
         t.setAudioAttributes(
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)

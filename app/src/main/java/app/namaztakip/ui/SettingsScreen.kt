@@ -457,10 +457,11 @@ private fun ExtraNotifCard(place: String) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("🔊 Ezan duasını sesli oku", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Bildirimden sonra telefonun ses motoru duayı okur (makine sesi). Telefon sessizdeyse okunmaz.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Bildirimden sonra dua Arapça okunur (telefonun ses motoru, makine sesi). Aşağıdan erkek ya da kadın sesini seçebilirsin. Telefon sessizdeyse okunmaz.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = dua, onCheckedChange = { dua = it; app.namaztakip.alarm.EzanDuasi.setEnabled(context, it) })
             }
+            if (dua) ArabicVoicePicker()
             if (dua) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { app.namaztakip.alarm.EzanDuasi.test(context) }) { Text("▶ Dinle") }
                 TextButton(onClick = {
