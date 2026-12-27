@@ -213,6 +213,16 @@ fun App(vm: MainViewModel, startTab: Tab = Tab.TIMES) {
 /** Renkli alt menü: her sekmenin kendi rengi var, Vakitler ortada yükseltilmiş daire. */
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    // Alt menü yazıları büyük yazı modunda büyümesin: 7 sekme sığmıyor.
+    val fs by app.namaztakip.ui.theme.ThemeStore.fontScale.collectAsState()
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, (d.fontScale / fs).coerceAtMost(1.15f)),
+    ) { BottomBarContent(selected, onSelect) }
+}
+
+@Composable
+private fun BottomBarContent(selected: Tab, onSelect: (Tab) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val dark = app.namaztakip.ui.theme.isAppDark()
     val accent = app.namaztakip.ui.theme.LocalAccent.current

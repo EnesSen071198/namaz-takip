@@ -213,8 +213,17 @@ adb shell input swipe 540 1700 540 500 400
 shot 10-QURAN-favs 2
 for i in 1 2 3; do adb shell input swipe 540 1700 540 400 300; sleep 1; done
 shot 10-QURAN-list 2
-tap_text "Yâsîn"
+tap_text "Sûre ara"
+sleep 1
+adb shell input text 36
+sleep 2
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+shot 10-QURAN-search 1
+tap_text "Mekkî · 83"
 shot 10-QURAN-yasin 6
+adb shell input tap 540 1200
+shot 10-QURAN-yasin-play 8
 adb shell am force-stop $P
 adb shell am start -W -n $A --es tab QURAN
 sleep 5

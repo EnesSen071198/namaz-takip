@@ -541,9 +541,12 @@ private fun FontSizeCard() {
             Text("Yazı boyutu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Uygulamadaki bütün yazılar bu ölçüde büyür. Telefonun kendi yazı ayarının üstüne eklenir.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(1f to "Normal", 1.15f to "Büyük", 1.3f to "Daha büyük", 1.45f to "En büyük").forEach { (v, l) ->
-                    FilterChip(selected = kotlin.math.abs(fs - v) < 0.01f, onClick = { app.namaztakip.ui.theme.ThemeStore.setFontScale(context, v) }, label = { Text(l, maxLines = 1) })
+            listOf(1f to "Normal", 1.15f to "Büyük", 1.3f to "Daha büyük", 1.45f to "En büyük").chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (v, l) ->
+                        FilterChip(selected = kotlin.math.abs(fs - v) < 0.01f, onClick = { app.namaztakip.ui.theme.ThemeStore.setFontScale(context, v) },
+                            label = { Text(l, maxLines = 1) }, modifier = Modifier.weight(1f))
+                    }
                 }
             }
             Text("Örnek: Öğle vaktine 1 saat 12 dakika kaldı.", style = MaterialTheme.typography.bodyLarge)

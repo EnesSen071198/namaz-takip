@@ -13,7 +13,7 @@ object KuranOgren {
 
     val dersler = listOf(
         // 1. Bölüm · Harfler ve mahreçler
-        ElifDers("Harfleri tanı", "🔤",
+        ElifDers("Harfleri tanı", "✍️",
             "Kur'an alfabesinde 28 harf vardır ve sağdan sola okunur. Her harfin bir adı ve bir çıkış yeri (mahreci) vardır. Karta dokununca harfin adı Arapça okunur.",
             listOf(
                 h("ا", "elif", "أَلِفْ"), h("ب", "be", "بَاءْ"), h("ت", "te", "تَاءْ"), h("ث", "se", "ثَاءْ"),
