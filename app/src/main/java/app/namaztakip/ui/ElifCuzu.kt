@@ -291,6 +291,7 @@ fun KursScreen(kurs: Kurs) {
 
 @Composable
 private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
+    val k = LocalContext.current.getSharedPreferences("ui", Context.MODE_PRIVATE).getInt("ar_size", 28) / 28f
     var shown by remember(index) { mutableStateOf(setOf<Int>()) }
     val speaker = rememberArabicSpeaker()
     val cols = if (d.wide) 1 else 4
@@ -306,7 +307,7 @@ private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
             ) {
                 Text("${index + 1}. ders", color = Color(0xFFF2C45A), style = MaterialTheme.typography.labelLarge)
                 Text("${d.emoji}  ${d.title}", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(d.info, color = Color.White.copy(alpha = 0.92f))
+                Text(d.info, color = Color.White.copy(alpha = 0.92f), fontSize = (15 * k).sp, lineHeight = (22 * k).sp)
                 Text("Önce kendin okumayı dene, sonra karta dokun: okunuşu görünür ve sesli okunur 🔊", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -327,10 +328,10 @@ private fun DersScreen(index: Int, d: ElifDers, onFinish: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Text(o.ar, fontSize = if (d.wide) 30.sp else 34.sp, lineHeight = if (d.wide) 52.sp else 50.sp, textAlign = TextAlign.Center,
+                    Text(o.ar, fontSize = ((if (d.wide) 30 else 34) * k).sp, lineHeight = ((if (d.wide) 52 else 50) * k).sp, textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
                 }
-                Text(if (open) o.tr else "?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                Text(if (open) o.tr else "?", fontSize = (14 * k).sp, fontWeight = FontWeight.Bold,
                     color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
         }

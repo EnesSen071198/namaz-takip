@@ -551,7 +551,8 @@ private fun FontSizeCard() {
             }
             Text("Örnek: Öğle vaktine 1 saat 12 dakika kaldı.", style = MaterialTheme.typography.bodyLarge)
             androidx.compose.material3.HorizontalDivider()
-            Text("Kur'an yazısı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Okuma yazısı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Kur'an, dualar ve Kur'an dersleri: Arapça, okunuş ve meal birlikte büyür.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = { ar = (ar - 2).coerceAtLeast(20); ui.edit().putInt("ar_size", ar).apply() }) { Text("A−") }
                 Text("$ar", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 14.dp))
@@ -559,6 +560,8 @@ private fun FontSizeCard() {
             }
             Text("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", fontSize = androidx.compose.ui.unit.TextUnit(ar.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp),
                 modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text("Bismillâhirrahmânirrahîm", fontSize = androidx.compose.ui.unit.TextUnit(16f * ar / 28f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Text("Rahmân ve Rahîm olan Allah'ın adıyla.", fontSize = androidx.compose.ui.unit.TextUnit(15f * ar / 28f, androidx.compose.ui.unit.TextUnitType.Sp), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
             androidx.compose.material3.HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

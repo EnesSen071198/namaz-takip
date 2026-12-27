@@ -226,12 +226,20 @@ fun GunlerScreen(asTab: Boolean = false) {
 
 @Composable
 fun DuaSheet(d: app.namaztakip.content.Dua, onDismiss: () -> Unit) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val ui = androidx.compose.runtime.remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+        var size by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(ui.getInt("ar_size", 28)) }
+        val k = size / 28f
         DetailSheet("${d.emoji}  ${d.title}", onDismiss = onDismiss) {
-            Text(d.where, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(d.where, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = { size = (size - 2).coerceAtLeast(20); ui.edit().putInt("ar_size", size).apply() }) { Text("A−") }
+                androidx.compose.material3.TextButton(onClick = { size = (size + 2).coerceAtMost(48); ui.edit().putInt("ar_size", size).apply() }) { Text("A+", fontWeight = FontWeight.Bold) }
+            }
             if (d.arabicText.isNotEmpty()) {
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
                     Text(
-                        d.arabicText, fontSize = 24.sp, lineHeight = 44.sp, color = MaterialTheme.colorScheme.onSurface,
+                        d.arabicText, fontSize = (24 * k).sp, lineHeight = (44 * k).sp, color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)).padding(16.dp),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Start,
@@ -239,9 +247,9 @@ fun DuaSheet(d: app.namaztakip.content.Dua, onDismiss: () -> Unit) {
                 }
             }
             Text("Okunuşu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(d.okunus, style = MaterialTheme.typography.bodyLarge, lineHeight = 26.sp)
+            Text(d.okunus, fontSize = (16 * k).sp, lineHeight = (26 * k).sp)
             Text("Anlamı", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(d.meal, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+            Text(d.meal, fontSize = (15 * k).sp, lineHeight = (22 * k).sp, fontStyle = FontStyle.Italic)
             ShareButton("${d.title}\n\n${d.arabicText}\n\n${d.okunus}\n\n${d.meal}")
     }
 }

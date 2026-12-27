@@ -515,11 +515,12 @@ private fun AyahCard(label: String, ar: String, okunus: String, meal: String, fo
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        val k = arSize / 28f
         if (okunus.isNotEmpty() && (view == View.ALL || view == View.OKUNUS)) {
-            Text(okunus, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Text(okunus, fontSize = (16 * k).sp, lineHeight = (24 * k).sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
         }
         if (meal.isNotEmpty() && (view == View.ALL || view == View.MEAL)) {
-            Text(meal, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+            Text(meal, fontSize = (15 * k).sp, lineHeight = (22 * k).sp, fontStyle = FontStyle.Italic)
             if (!footnote.isNullOrBlank()) {
                 Text(if (showFn) footnote else "Dipnotu göster", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { showFn = !showFn })
