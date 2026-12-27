@@ -1,0 +1,100 @@
+name: Quran full
+
+# Kur'an'ın tamamı: Arapça (Tanzil Uthmani, alquran.cloud), Türkçe meal (QuranEnc.com, değiştirilmeden),
+# varsa Türkçe okunuş, sayfa/cüz bilgisi. Yeni kısa sûrelerin ve Âyete'l-Kürsî / Âmenerrasûlü'nün sesleri gömülür.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/quran2.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          UA = {"User-Agent": "Salahly-build/1.8 (free ad-free Android prayer app)"}
+          def get(url, binary=False, tries=5):
+              for a in range(tries):
+                  try:
+                      d = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90).read()
+                      return d if binary else json.loads(d)
+                  except Exception as e:
+                      print("retry", url[:120], e); time.sleep(3 * (a + 1))
+              return None
+          out = "app/src/main/assets/quran"
+          os.makedirs(out + "/audio", exist_ok=True)
+          # 1) Arapça + sayfa/cüz
+          q = get("https://api.alquran.cloud/v1/quran/quran-uthmani")["data"]
+          # 2) Türkçe okunuş (varsa)
+          tl = get("https://api.alquran.cloud/v1/quran/tr.transliteration", tries=3)
+          tlmap = {}
+          if tl:
+              for s in tl["data"]["surahs"]:
+                  for a in s["ayahs"]: tlmap[a["number"]] = a["text"].strip()
+          print("transliteration", len(tlmap))
+          # 3) Meal: QuranEnc
+          key = None
+          for k in ["turkish_rwwad", "turkish_shaban", "turkish_saheeh"]:
+              t = get(f"https://quranenc.com/api/v1/translation/sura/{k}/1", tries=2)
+              if t and t.get("result"): key = k; break
+          print("meal key", key)
+          ver = None
+          tk = get("https://quranenc.com/api/v1/translations/list/tr", tries=2) or {}
+          for t in tk.get("translations", []):
+              if t.get("key") == key: ver = {"key": key, "title": t.get("title"), "version": t.get("version"), "last_update": t.get("last_update")}
+          print("meal info", ver)
+          meal = {}
+          for s in range(1, 115):
+              t = get(f"https://quranenc.com/api/v1/translation/sura/{key}/{s}")
+              for a in t["result"]:
+                  meal[(s, int(a["aya"]))] = (a.get("translation") or "").strip(), (a.get("footnotes") or "").strip()
+              time.sleep(0.3)
+          bas = None
+          surahs = []
+          for s in q["surahs"]:
+              ay = []
+              for a in s["ayahs"]:
+                  text = a["text"].replace("\ufeff", "").strip()
+                  if s["number"] == 1 and a["numberInSurah"] == 1: bas = text.split()
+                  elif s["number"] != 1 and a["numberInSurah"] == 1 and bas and text.split()[:4] == bas[:4]:
+                      text = " ".join(text.split()[4:])
+                  m, fn = meal.get((s["number"], a["numberInSurah"]), ("", ""))
+                  o = {"n": a["numberInSurah"], "g": a["number"], "p": a["page"], "j": a["juz"], "ar": text, "tr": m}
+                  if fn: o["fn"] = fn
+                  if a["number"] in tlmap: o["ok"] = tlmap[a["number"]]
+                  ay.append(o)
+              surahs.append({"no": s["number"], "ar": s["name"], "en": s["englishName"], "type": s["revelationType"], "ayahs": ay})
+          json.dump({"meal": ver, "surahs": surahs}, open(out + "/full.json", "w"), ensure_ascii=False, separators=(",", ":"))
+          print("full.json", os.path.getsize(out + "/full.json"))
+          # 4) Gömülü sesler: yeni kısa sûreler ve iki özel bölüm
+          def audio(global_no, name):
+              path = f"{out}/audio/{name}.mp3"
+              if os.path.exists(path): return
+              for br in (64, 128):
+                  d = get(f"https://cdn.islamic.network/quran/audio/{br}/ar.alafasy/{global_no}.mp3", True, 3)
+                  if d: open(path, "wb").write(d); return
+              raise SystemExit("audio failed %s" % global_no)
+          gl = {(s["number"], a["numberInSurah"]): a["number"] for s in q["surahs"] for a in s["ayahs"]}
+          for s in [93, 94, 95, 97, 99, 100, 101, 102, 104]:
+              n = len(q["surahs"][s - 1]["ayahs"])
+              for i in range(1, n + 1): audio(gl[(s, i)], f"{s}_{i}")
+          for key2, (s, a1, a2) in {2255: (2, 255, 255), 2285: (2, 285, 286)}.items():
+              for k, i in enumerate(range(a1, a2 + 1)): audio(gl[(s, i)], f"{key2}_{k + 1}")
+          PY
+          du -sh app/src/main/assets/quran
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898277+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/quran
+          git diff --cached --quiet || git commit -m "Kur'an tam metin, meal ve yeni sesler"
+          git pull --rebase origin main
+          git push
