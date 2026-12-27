@@ -115,6 +115,7 @@ fun QuranScreen() {
     var query by rememberSaveable { mutableStateOf("") }
     var tick by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableIntStateOf(0) }
+    var section by rememberSaveable { mutableIntStateOf(0) }
 
     if (kurs) {
         BackHandler { kurs = false }
@@ -144,9 +145,16 @@ fun QuranScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { GridItemSpan(2) }) { ScreenTitle("Kur'an-ı Kerim", subtitle = "Oku, dinle, anla, hatmet", emoji = "📖") }
+        item(span = { GridItemSpan(2) }) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("📖 Oku", "🕋 Sûreler", "📚 Cüzler", "🤲 Dualar").forEachIndexed { i, l ->
+                    FilterChip(selected = section == i, onClick = { section = i }, label = { Text(l, fontWeight = if (section == i) FontWeight.Bold else null) })
+                }
+            }
+        }
 
         // Kaldığın yer + hatim
-        item(span = { GridItemSpan(2) }) {
+        if (section == 0) item(span = { GridItemSpan(2) }) {
             tick.let { }
             val read = Hatim.count(context)
             val goal = Hatim.dailyGoal(context)
@@ -190,7 +198,7 @@ fun QuranScreen() {
         }
 
         // Kur'an Öğreniyorum
-        item(span = { GridItemSpan(2) }) {
+        if (section == 0) item(span = { GridItemSpan(2) }) {
             val done = remember(tick) { KuranOgren.kurs.done(context).size }
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
@@ -208,9 +216,9 @@ fun QuranScreen() {
             }
         }
 
-        item(span = { GridItemSpan(2) }) { YasinCard { openAt(36, 1) } }
-        item(span = { GridItemSpan(2) }) { GroupHeader("⭐", "Sık okunanlar · okunuşlu", MaterialTheme.colorScheme.primary) }
-        items(favs.size) { i ->
+        if (section == 0) item(span = { GridItemSpan(2) }) { YasinCard { openAt(36, 1) } }
+        if (section == 0) item(span = { GridItemSpan(2) }) { GroupHeader("⭐", "Sık okunanlar · okunuşlu", MaterialTheme.colorScheme.primary) }
+        if (section == 0) items(favs.size) { i ->
             val s = favs[i]
             GridTile(
                 title = s.name,
@@ -222,30 +230,45 @@ fun QuranScreen() {
             ) { openFav(s) }
         }
 
-        item(span = { GridItemSpan(2) }) { GroupHeader("📚", "Cüzler", MaterialTheme.colorScheme.primary) }
-        item(span = { GridItemSpan(2) }) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (1..30).forEach { j ->
-                    Box(
-                        Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable { Mushaf.firstAyahOfJuz(j)?.let { (s, a) -> openAt(s, a) } },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$j", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            Text("cüz", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+        if (section == 2) {
+            val pagesRead = tick.let { Hatim.readPages(context) }
+            item(span = { GridItemSpan(2) }) {
+                Text("Cüze dokun, ilk ayetinden okumaya başla. Sayfa sonlarında \"Okudum\" dedikçe ilerleme dolar.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (quran == null) item(span = { GridItemSpan(2) }) { Text("Yükleniyor...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            else items(30) { idx ->
+                val j = idx + 1
+                val info = remember(j, quran) {
+                    val ay = quran!!.surahs.flatMap { su -> su.ayahs.filter { it.j == j }.map { su.no to it } }
+                    Triple(ay.firstOrNull(), ay.minOfOrNull { it.second.p } ?: 1, ay.maxOfOrNull { it.second.p } ?: 1)
+                }
+                val (first, p1, p2) = info
+                val total = p2 - p1 + 1
+                val done = (p1..p2).count { pagesRead.getOrElse(it - 1) { false } }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(if (done == total) Color(0xFF2E7D32).copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable { Mushaf.firstAyahOfJuz(j)?.let { (s, a) -> openAt(s, a) } }.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("$j. Cüz", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        if (done == total) Text("✓", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
                     }
+                    Text(first?.let { "${Mushaf.name(it.first)} ${it.second.n}" } ?: "", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    Text("Sayfa $p1–$p2", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)))
+                    Text("$done / $total sayfa", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
-        item(span = { GridItemSpan(2) }) { GroupHeader("🕋", "Bütün sûreler (114)", MaterialTheme.colorScheme.primary) }
-        item(span = { GridItemSpan(2) }) {
+        if (section == 1) item(span = { GridItemSpan(2) }) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Sûre ara: Yâsîn, Mülk, 36...") }, singleLine = true, shape = RoundedCornerShape(16.dp))
         }
         val readSet = tick.let { Hatim.readSurahs(context) }
-        item(span = { GridItemSpan(2) }) {
+        if (section == 1) item(span = { GridItemSpan(2) }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("📗 ${readSet.size} / 114 sûre okundu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -264,17 +287,18 @@ fun QuranScreen() {
             (q.isEmpty() || searchKey(Mushaf.name(s.no)).contains(q) || s.no.toString() == query.trim()) &&
                 when (filter) { 1 -> s.no in readSet; 2 -> s.no !in readSet; else -> true }
         }
-        if (quran == null) item(span = { GridItemSpan(2) }) { Text("Yükleniyor...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (section != 1) Unit
+        else if (quran == null) item(span = { GridItemSpan(2) }) { Text("Yükleniyor...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         else if (all.isEmpty()) item(span = { GridItemSpan(2) }) {
             Text(if (filter == 1 && query.isBlank()) "Henüz okundu işaretlediğin sûre yok. Sûreyi açınca en üstteki \"Okudum\" düğmesine dokun." else "Sonuç yok.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items(all.size, span = { GridItemSpan(2) }) { i -> SurahRow(all[i], all[i].no in readSet) { openAt(all[i].no, 1) } }
+        if (section == 1) items(all.size, span = { GridItemSpan(2) }) { i -> SurahRow(all[i], all[i].no in readSet) { openAt(all[i].no, 1) } }
 
-        item(span = { GridItemSpan(2) }) {
+        if (section == 3) item(span = { GridItemSpan(2) }) {
             GroupHeader("🤲", "Kur'an'daki dualar (${app.namaztakip.content.KuranDualari.list.size})", MaterialTheme.colorScheme.primary)
         }
-        items(app.namaztakip.content.KuranDualari.list.size) { i ->
+        if (section == 3) items(app.namaztakip.content.KuranDualari.list.size) { i ->
             val d = app.namaztakip.content.KuranDualari.list[i]
             GridTile(d.title, d.where.substringBefore(" ·"), TilePalette.of(i + 5), height = 130.dp, top = { TileEmoji(d.emoji) }) { dua = i }
         }
