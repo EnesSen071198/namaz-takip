@@ -1,5 +1,7 @@
 package app.namaztakip.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -142,14 +144,89 @@ fun TileEmoji(e: String) = Text(e, fontSize = 30.sp)
 /** Bloğa dokununca açılan ayrıntı sayfası (alt sayfa). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 28.dp).navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            content()
+fun DetailSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    colors: List<Color>? = null,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // "🕌  Başlık" biçimindeki başlıkları simge ve yazı olarak ayır.
+    val parts = title.split("  ", limit = 2)
+    val emoji = if (parts.size == 2 && parts[0].length <= 8) parts[0] else null
+    val name = if (emoji != null) parts[1] else title
+    val cs = MaterialTheme.colorScheme
+    val grad = colors ?: listOf(cs.primary, androidx.compose.ui.graphics.lerp(cs.primary, Color.Black, 0.45f))
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = null,
+        containerColor = cs.surface,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            // Başlık bandı
+            Box(
+                Modifier.fillMaxWidth().background(Brush.linearGradient(grad))
+                    .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 22.dp),
+            ) {
+                Column {
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.45f)),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (emoji != null) {
+                            Box(
+                                Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(emoji, fontSize = 30.sp) }
+                            Spacer(Modifier.size(14.dp))
+                        }
+                        Column {
+                            Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                            subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f)) }
+                        }
+                    }
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 18.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { content() }
+        }
+    }
+}
+
+/** Ayrıntı sayfasında giriş metni: solunda renkli şerit olan vurgu kutusu. */
+@Composable
+fun InfoIntro(text: String, accent: Color = MaterialTheme.colorScheme.primary) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+            .clip(RoundedCornerShape(18.dp)).background(accent.copy(alpha = 0.12f)),
+    ) {
+        Box(Modifier.width(5.dp).fillMaxHeight().background(accent))
+        Text(text, style = MaterialTheme.typography.bodyLarge, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+    }
+}
+
+/** Ayrıntı sayfasında numaralı bilgi kartı. */
+@Composable
+fun InfoItemCard(no: Int, title: String, body: String, accent: Color = MaterialTheme.colorScheme.primary) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(accent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) { Text("$no", color = accent, fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(4.dp))
+            Text(body, style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

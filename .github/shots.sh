@@ -162,6 +162,16 @@ for s in COCUK ZEKAT ORUC SAHABE TARIH KERAHAT RADYO DUVAR ZIKIR ESMA NAFILE DAI
   adb shell am start -W -n $A --es tab EXPLORE --es section $s
   shot "8-$s" 5
 done
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section FIKIH
+sleep 4
+tap_text "Abdest nasıl alınır"
+shot 8-FIKIH-detay 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section SAHABE
+sleep 4
+tap_text "Hz. Ömer"
+shot 8-SAHABE-detay 3
 adb shell input tap 270 1500
 shot 9-detail 3
 adb shell am force-stop $P

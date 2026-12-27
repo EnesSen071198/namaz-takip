@@ -1,5 +1,6 @@
 package app.namaztakip.ui
 
+import androidx.compose.ui.graphics.Color
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -191,13 +192,11 @@ fun FikihScreen(sections: List<app.namaztakip.content.FikihSection> = Fikih.sect
         }
     }
     sections.getOrNull(open)?.let { s ->
-        DetailSheet("${s.emoji}  ${s.title}", onDismiss = { open = -1 }) {
-            Text(s.intro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            s.items.forEachIndexed { j, (title, body) ->
-                if (j > 0) HorizontalDivider()
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Text(body, style = MaterialTheme.typography.bodyMedium)
-            }
+        val pal = TilePalette.of(open)
+        val accent = androidx.compose.ui.graphics.lerp(pal[0], Color.White, if (app.namaztakip.ui.theme.isAppDark()) 0.35f else 0f)
+        DetailSheet("${s.emoji}  ${s.title}", onDismiss = { open = -1 }, colors = pal, subtitle = "${s.items.size} başlık") {
+            InfoIntro(s.intro, accent)
+            s.items.forEachIndexed { j, (title, body) -> InfoItemCard(j + 1, title, body, accent) }
         }
     }
 }
