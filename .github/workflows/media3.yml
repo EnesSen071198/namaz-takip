@@ -1,0 +1,90 @@
+name: Mosque wallpapers 2
+
+# Ünlü camilerin Vikipedi madde görsellerini (Wikimedia Commons, serbest lisanslı) duvar kağıdı olarak ekler.
+# Mevcut credits.json'a eklenir; NC/ND/fair-use lisanslar alınmaz.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/media3.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q imagemagick
+      - name: Download
+        run: |
+          python3 - <<'PY'
+          import json, os, re, time, urllib.parse, urllib.request, subprocess
+          UA = {"User-Agent": "Salahly-build/1.6 (open-source Android prayer app; github.com/EnesSen071198)"}
+          def get(url, binary=False):
+              for a in range(5):
+                  try:
+                      d = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90).read()
+                      return d if binary else json.loads(d)
+                  except Exception as e:
+                      print("retry", url[:100], e); time.sleep(5 * (a + 1))
+              return None
+          base = "app/src/main/assets/wallpapers"
+          credits = json.load(open(f"{base}/credits.json"))
+          have = {c["title"] for c in credits}
+          articles = ["Masjid al-Haram", "Kaaba", "Al-Masjid an-Nabawi", "Blue Mosque, Istanbul", "Eyüp Sultan Mosque", "Fatih Mosque, Istanbul",
+                      "Mihrimah Sultan Mosque (Edirnekapı)", "Nusretiye Mosque", "Yeni Valide Mosque", "Şakirin Mosque", "Ulu Cami, Bursa",
+                      "Sultan Bayezid II Mosque", "Kılıç Ali Pasha Mosque", "Sokollu Mehmed Pasha Mosque (Kadırga)", "Hacı Bayram Mosque",
+                      "Sabancı Merkez Camii", "Alaeddin Mosque", "Great Mosque of Damascus", "Umayyad Mosque", "Imam Mosque",
+                      "Shah Cheragh", "Sheikh Lotfollah Mosque", "Taj-ul-Masajid", "Istiqlal Mosque", "Putra Mosque",
+                      "Sultan Omar Ali Saifuddien Mosque", "Crystal Mosque", "Great Mosque of Djenné", "Hassan II Mosque",
+                      "Grand Mosque of Algiers", "Sultan Qaboos Grand Mosque", "Grand Mosque of Kuwait", "Al-Rahma Mosque",
+                      "Mosque–Madrassa of Sultan Hassan", "Al-Azhar Mosque", "Kul Sharif Mosque", "Cathedral Mosque of Moscow",
+                      "Bibi-Khanym Mosque", "Registan", "Grand Mosque of Paris", "Selimiye Mosque, Nicosia", "Gazi Husrev-beg Mosque",
+                      "Ferhadija Mosque", "Ethem Bey Mosque", "Wazir Khan Mosque", "Shah Jahan Mosque", "Mosque of Uqba",
+                      "Grand Mosque, Abu Dhabi", "King Faisal Mosque", "Al Fateh Grand Mosque"]
+          names = []
+          for t in articles:
+              d = get("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+                  {"action": "query", "format": "json", "titles": t, "prop": "pageimages", "piprop": "name"}))
+              for p in (d or {}).get("query", {}).get("pages", {}).values():
+                  if p.get("pageimage"): names.append("File:" + p["pageimage"])
+              time.sleep(1)
+          names = [n for n in dict.fromkeys(names) if n.lower().endswith((".jpg", ".jpeg")) and n not in have]
+          print("candidates", len(names), names)
+          new = []
+          for i in range(0, len(names), 40):
+              d = get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
+                  "action": "query", "format": "json", "titles": "|".join(names[i:i + 40]),
+                  "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1200}))
+              for p in (d or {}).get("query", {}).get("pages", {}).values():
+                  ii = (p.get("imageinfo") or [{}])[0]
+                  meta = ii.get("extmetadata", {})
+                  lic = meta.get("LicenseShortName", {}).get("value", "")
+                  if not lic or "NC" in lic or "ND" in lic or "air" in lic: continue
+                  if ii.get("width", 0) < 1200: continue
+                  artist = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip()[:80]
+                  new.append({"title": p["title"], "url": ii.get("thumburl"), "license": lic, "artist": artist, "page": ii.get("descriptionurl")})
+              time.sleep(2)
+          print("usable", len(new))
+          for n, c in enumerate(new):
+              data = get(c["url"], True); time.sleep(2)
+              if not data: continue
+              fn = f"n{n:02d}.jpg"
+              open("/tmp/w.jpg", "wb").write(data)
+              subprocess.run(["convert", "/tmp/w.jpg", "-resize", "1200x1200>", "-quality", "78", "-strip", f"{base}/{fn}"], check=True)
+              c["file"] = fn
+              credits.append(c)
+              print(fn, c["title"], c["license"])
+          json.dump(credits, open(f"{base}/credits.json", "w"), ensure_ascii=False, indent=1)
+          PY
+          du -sh app/src/main/assets/wallpapers
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898277+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets
+          git diff --cached --quiet || git commit -m "Cami duvar kağıtları 2"
+          git pull --rebase origin main
+          git push

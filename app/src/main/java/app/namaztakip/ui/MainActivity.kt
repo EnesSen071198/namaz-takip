@@ -111,6 +111,25 @@ class AppActivity : ComponentActivity() {
         super.onResume()
         checkUpdate()
         vm.onResume()
+        maybeAskReview()
+    }
+
+    /** Birkaç gün kullanan kişiye bir kez Play'in kendi puanlama penceresini gösterir. */
+    private fun maybeAskReview() {
+        val p = getSharedPreferences("ui", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val first = p.getLong("first_open", 0L).takeIf { it > 0 } ?: now.also { p.edit().putLong("first_open", it).apply() }
+        val opens = p.getInt("open_count", 0) + 1
+        p.edit().putInt("open_count", opens).apply()
+        if (p.getBoolean("review_asked", false)) return
+        if (now - first < 4 * 24 * 3600_000L || opens < 8) return
+        p.edit().putBoolean("review_asked", true).apply()
+        runCatching {
+            val rm = com.google.android.play.core.review.ReviewManagerFactory.create(this)
+            rm.requestReviewFlow().addOnCompleteListener { t ->
+                if (t.isSuccessful && !isFinishing) rm.launchReviewFlow(this, t.result)
+            }
+        }
     }
 }
 

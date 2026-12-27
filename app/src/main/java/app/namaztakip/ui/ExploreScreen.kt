@@ -67,6 +67,7 @@ enum class ExploreSection(val title: String, val emoji: String, val colors: List
     TARIH("İslam Tarihi", "🏛️", listOf(0xFF9A4A26, 0xFF4E2817)),
     KAZAORUC("Kaza Orucu", "📆", listOf(0xFF3D5A98, 0xFF1A2550)),
     KABE("Kâbe-i Muazzama", "🕋", listOf(0xFF2A2A2A, 0xFF000000)),
+    YAKIN("Yakındaki Camiler", "📍", listOf(0xFF1B6B4F, 0xFF0B2E22)),
 }
 
 /** Keşfet ana ekranındaki gruplar. */
@@ -113,6 +114,7 @@ fun ExploreScreen(vm: MainViewModel, onQibla: () -> Unit = {}) {
                     ExploreSection.KABE -> FikihScreen(app.namaztakip.content.Kabe.sections, "Kaynak: Diyanet İslâm Ansiklopedisi, \"Kâbe\" ve \"Mescid-i Harâm\" maddeleri.")
                     ExploreSection.HAC -> FikihScreen(app.namaztakip.content.HacUmre.sections)
                     ExploreSection.SAHABE -> FikihScreen(app.namaztakip.content.Sahabeler.sections, "Kaynak: Diyanet İslâm Ansiklopedisi.", tileSub = { "Hayatı ve örnekliği" })
+                    ExploreSection.YAKIN -> NearbyMosquesScreen()
                     ExploreSection.TARIH -> FikihScreen(app.namaztakip.content.Tarih.sections, "Tarihler milâdîdir. Kaynak: Diyanet İslâm Ansiklopedisi.")
                 }
             }
@@ -129,6 +131,7 @@ fun ExploreScreen(vm: MainViewModel, onQibla: () -> Unit = {}) {
     ) {
         item(span = { GridItemSpan(2) }) { ScreenTitle("Keşfet", subtitle = "Bilgi, dua ve ilham", emoji = "✨") }
         item(span = { GridItemSpan(2) }) { QiblaBanner(onQibla) }
+        item(span = { GridItemSpan(2) }) { NearbyBanner { vm.exploreSection.value = ExploreSection.YAKIN } }
         item(span = { GridItemSpan(2) }) { ExploreHero { vm.exploreSection.value = it } }
         exploreGroups.forEach { (gEmoji, gTitle, secs) ->
         item(span = { GridItemSpan(2) }) { GroupHeader(gEmoji, gTitle, MaterialTheme.colorScheme.primary) }
@@ -231,5 +234,23 @@ private fun QiblaBanner(onClick: () -> Unit) {
             Text("Kâbe yönünü bul", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
         }
         Text("Aç ›", color = Color(0xFFF2C45A), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun NearbyBanner(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF1F6F8B), Color(0xFF0E3A4A))))
+            .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("📍", fontSize = 28.sp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Yakındaki camiler", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("En yakın camiyi bul, yol tarifi al", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+        }
+        Text("›", color = Color.White, fontSize = 28.sp)
     }
 }

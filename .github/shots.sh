@@ -204,6 +204,52 @@ adb shell am start -W -n $A
 shot 7-home-dark 5
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
 ls -la shots
+# --- 1.8.0 yeni ekranlar ---
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab QURAN
+sleep 5
+shot 10-QURAN-top 1
+adb shell input swipe 540 1700 540 500 400
+shot 10-QURAN-favs 2
+for i in 1 2 3; do adb shell input swipe 540 1700 540 400 300; sleep 1; done
+shot 10-QURAN-list 2
+tap_text "Yâsîn"
+shot 10-QURAN-yasin 6
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab QURAN
+sleep 5
+tap_text "Kur'an Öğreniyorum"
+shot 10-KURS-map 3
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab QURAN
+sleep 5
+tap_text "Hatim planı"
+shot 10-QURAN-plan 2
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab SETTINGS
+sleep 4
+tap_text "Yazı boyutu ve sade ekran"
+shot 10-SETTINGS-yazi 3
+tap_text "En büyük"
+shot 10-SETTINGS-yazi-big 3
+adb shell am force-stop $P
+adb shell am start -W -n $A
+shot 10-HOME-big 5
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab SETTINGS
+sleep 4
+tap_text "Yazı boyutu ve sade ekran"
+sleep 2
+tap_text "Normal"
+sleep 1
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section YAKIN
+shot 10-YAKIN 12
+adb shell am force-stop $P
+adb shell am start -W -n $A --es tab EXPLORE --es section DUVAR
+sleep 5
+adb shell input swipe 540 1700 540 400 300
+shot 10-DUVAR-2 3
 # --- Tablet görüntüleri (Play Store için) ---
 adb shell wm size 1600x2560
 adb shell wm density 320
