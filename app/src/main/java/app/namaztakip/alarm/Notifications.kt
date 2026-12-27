@@ -93,7 +93,7 @@ object Notifications {
         val builder = base(context, Sounds.vakitChannel(context), title, text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-        if (dua) builder.setStyle(duaStyle(v.prayerLabel)).addAction(0, "🤲 Duayı aç", duaIntent(context))
+        if (dua) builder.setStyle(duaStyle(v.prayerLabel)).setContentIntent(duaIntent(context)).addAction(0, "🤲 Duayı aç", duaIntent(context))
         if (v.isPrayer) {
             builder.addAction(0, "Kıldım ✓", prayedIntent(context, date, v, idAt(v)))
         }
