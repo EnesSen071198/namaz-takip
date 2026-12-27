@@ -42,8 +42,15 @@ class ArabicSpeaker(private val context: Context) {
         }
         if (!ok) {
             if (!warned) {
+                // İlk seferde telefonun ses paketi indirme ekranını aç: Arapça'yı seçip indirmesi yeterli.
                 warned = true
-                Toast.makeText(context, "Telefonda Arapça ses paketi yok, Türkçe okunuyor. Ayarlar > Metin okuma'dan Arapça sesi indirebilirsin.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Arapça ses paketi yok. Açılan ekranda Arapça'yı indir, sonra tekrar dokun.", Toast.LENGTH_LONG).show()
+                val opened = runCatching {
+                    context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.isSuccess || runCatching {
+                    context.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.isSuccess
+                if (opened) return
             }
             speak(trFallback); return
         }
